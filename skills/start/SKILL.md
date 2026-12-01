@@ -45,7 +45,10 @@ For each repo you name, run `node ${CLAUDE_PLUGIN_ROOT}/scripts/midas-repos.mjs 
 
 **Repos.** Rank the candidates by the evidence.
 - One repo clearly ahead: that's the answer.
-- Several repos the change really spans, such as an API and the frontend calling it, or a paired PR on each side: list them all, with the reason each is in scope. `/feature` builds across repos, one sub-session each. `/develop` and `/quick-bugfix` work in one repo, with that repo's standards: name the repo that carries most of the change as the one to start in, and the others as follow-ups (`/develop` records them in `task.repos`).
+- Several repos the change really spans, such as an API and the frontend calling it, or a paired PR on each side: list them all, with the reason each is in scope. **The number of repos never picks the command; the item's type does** (the table below):
+  - `/develop` takes every repo in scope in one run: it records them all in `task.repos` and makes a branch and a draft PR in each. Start it in the repo that carries most of the change. The others are in scope from the start, not follow-ups.
+  - `/feature` builds a User Story across repos, one sub-session each.
+  - `/quick-bugfix` works in one repo. A bug that needs changes in several repos goes to `/develop`.
 - When two repos are close and the evidence doesn't separate them, ask with AskUserQuestion. Put the best first, marked (Recommended), and give the evidence for each in its description. Never pick silently.
 
 **Command.** Follow the reference's **Lifecycle** and the item's type and state:
@@ -55,11 +58,11 @@ For each repo you name, run `node ${CLAUDE_PLUGIN_ROOT}/scripts/midas-repos.mjs 
 | Bug, not triaged yet (`New`, or no triage fields) | `/triage-bug` |
 | Bug, `In Query` | none yet: say what the triage asked and who it waits for |
 | Bug, `Closed` or `Removed` | none: say so, with the triage's last comment |
-| Bug, `Ready`, small and reproducible, a few files | `/quick-bugfix` |
-| Bug that needs a design | `/develop` |
+| Bug, `Ready`, small and reproducible, a few files in one repo | `/quick-bugfix` |
+| Bug that needs a design, or changes in several repos | `/develop` |
 | User Story or Enabler whose description or acceptance criteria are still a placeholder | `/refine-item` |
-| User Story, refined | `/feature` |
-| Enabler, refined | `/develop` |
+| User Story, refined | `/feature`, in one repo or several |
+| Enabler, refined | `/develop`, in one repo or several |
 | Epic | `/plan-epic` |
 | Feature | none of its own: list its children with their states and route the one the user picks |
 | `Implementation` · Implementing | the builder that started it, which resumes: `/feature <id>` when it has `/feature` state, `/develop <task folder>` when a task folder for the id is under the home's `tasks` (or a repo's `legacyTasks`), otherwise `/quick-bugfix <id>` for a Bug. With a draft PR open: `/request-review` |
@@ -78,7 +81,7 @@ Write the answer in the chat. Keep it short:
 1. **The item:** `#<id> <type> · <state>: <title>`, linked.
 2. **Repo(s):** for each, its name, the local folder (or **not cloned** with the clone line), its base branch, and one line of evidence. Name the strongest evidence first. Then list repos you ruled out, if any, with the reason.
 3. **Next:** the command, and the line that starts it. Every line sets `MIDAS_HOME` to the home's absolute path, so the command finds the home from any folder: its shared standards, and the task folder under the home's `tasks`. Drop `MIDAS_HOME=…` only when it is already exported.
-   - **One repo** (`/quick-bugfix`, `/develop`, `/triage-bug`, `/request-review`, `/handle-review`, and `/deliver` when the item lands in one repo): `cd <dir> && MIDAS_HOME=<home> claude "/agentic-midas:<command> <id>"`.
+   - **One repo** (`/quick-bugfix`, `/develop`, `/triage-bug`, `/request-review`, `/handle-review`, and `/deliver` when the item lands in one repo): `cd <dir> && MIDAS_HOME=<home> claude "/agentic-midas:<command> <id>"`. `/develop` on several repos uses the same line, from the repo that carries most of the change.
    - **Several repos with `/feature`, or `/deliver` on such an item:** start in the folder that holds the clones, next to the home, which is `/feature`'s `root`: `cd <home>/.. && MIDAS_HOME=<home> claude "/agentic-midas:<command> <id>"`.
    - **No repo clear yet** (`/triage-bug`, `/refine-item`, `/plan-epic`, `/run-tests`, `/close-item`): the same line from the folder that holds the clones, so the command can read any repo it needs.
 4. **Open questions:** what the evidence leaves unclear, for example "the item doesn't say whether the PDF change also needs the API".
@@ -88,7 +91,9 @@ Write the answer in the chat. Keep it short:
 The developer picks the path; never start one on your own. When step 4 found a command, ask with AskUserQuestion, "How do you want to go on with #<id>?":
 
 1. **The step's command (Recommended)**, for example `/quick-bugfix`. It does this one step and names the next. Every later step stays the developer's call.
-2. **Another step that fits**, only when step 4 had a close second (`/develop` instead of `/quick-bugfix`, `/refine-item` before `/feature`).
+2. **Another step that fits**, only when step 4 had a close second (`/develop` instead of `/quick-bugfix`, `/refine-item` before `/feature`). Never offer `/feature` for a Bug or an Enabler, or `/quick-bugfix` for a change in several repos.
+
+Each builder option says in its description where the spec and plan end up. `/develop` and `/quick-bugfix` write a task folder under the home's `tasks`, committed in the home. `/feature` keeps them on a private Claude Doc, with no task folder.
 3. **`/deliver`: the whole path to Done.** Only for a Bug, User Story or Enabler. Before it runs, it asks for a mandate that says what it may decide alone. It stops at every gate the mandate keeps, and every merge stays the developer's.
 4. **Just the line.** The developer starts it.
 
