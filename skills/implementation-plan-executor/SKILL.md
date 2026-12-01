@@ -34,7 +34,7 @@ Every task group is executed by the `task-group-implementer` subagent, however s
 2. **Validate files exist**:
    - `implementation/implementation-plan.md` (required)
    - `implementation/spec.md` (recommended)
-   - `.midas/docs/INDEX.md`, or when it is absent `project_context.standards_sources` from `orchestrator-state.yml` (the repo's `CLAUDE.md` + `.claude/rules/**`) — one of the two is required for standards
+   - `.midas/docs/INDEX.md`, or when it is absent `project_context.standards_sources` from `orchestrator-state.yml` (the repo's `CLAUDE.md` + `.claude/rules/**`) — one of the two is required for standards. With several repos, `standards_sources` holds one list per repo name: a task group that changes a repo follows that repo's list. Paths in it are written `<repo name>:<path>` or `home:<path>`; resolve them against the clone `midas-repos.mjs locate "<repo name>"` finds and the resolver's `home`
 3. **Check for task group items**: Call `TaskList` to find existing task group items from the planner. If found, use them. If not, create them with `TaskCreate` for each task group (when the planner created none).
 4. **Regenerate `dashboard-data.js`** from `orchestrator-state.yml` (skip per the Dashboard Upkeep gate): implementation phase `in_progress`, `progress` seeded from the plan's current checkbox state — `groups_done` = groups whose steps are already all marked, `groups_total` = every group in the plan, `current_wave: null`. This is what a resumed run depends on: after a restart nothing else regenerates the file until the orchestrator itself resumes, so a resumed implementation would otherwise show the state it had hours ago. On a fresh run it simply writes `groups_done: 0`.
 5. **Initialize work-log.md**:
