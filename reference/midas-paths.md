@@ -54,6 +54,8 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/midas-standards.mjs [--cwd DIR]          # JS
 node ${CLAUDE_PLUGIN_ROOT}/scripts/midas-standards.mjs [--cwd DIR] --paths  # the winning files, one per line; warnings on stderr
 ```
 
+`/standards-discover` (and so `/init`) reads the inherited layers first: it drops findings they already cover, never writes a file at an inherited key unless the user picks that, and lists generic findings as candidates for the home instead of writing there.
+
 The repo's `.midas/docs/INDEX.md` still describes its own standards; skills add every winner `--paths` prints to `standards_sources`, so an inherited file and a repo file the index missed both get in. Rules that conflict across differently named files are not resolved by the script: the repo's own standard wins.
 
 ## How the home is found
