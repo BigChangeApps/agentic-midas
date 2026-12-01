@@ -15,7 +15,8 @@ Analyzes several sources in parallel, aggregates findings with confidence scores
 3. **Confidence scoring**: source count, consistency, explicitness, evidence, PR feedback.
 4. **Deduplication**: one standard found by several sources is one finding with combined evidence.
 5. **Graceful degradation**: skip a source that isn't available (no `az` sign-in, no docs) and say so.
-6. **No copies of existing guidance**: a rule already stated in `CLAUDE.md`, `.claude/rules/**` or a decision card in `.midas/docs/decisions/` stays there. Record it only when another source adds something (a PR thread showing how it's applied, a detail the rule lacks); INDEX.md links the existing files.
+6. **No copies of existing guidance**: a rule already stated in `CLAUDE.md`, `.claude/rules/**`, a decision card in `.midas/docs/decisions/` or a standard this repo inherits from the home repo stays there. Record it only when another source adds something (a PR thread showing how it's applied, a detail the rule lacks); INDEX.md links the existing files.
+7. **This repo only**: discovery writes to this repo's `.midas/docs/`. It never writes to the home repo and never replaces an inherited standard unless the user picks that for the one file.
 
 ---
 
@@ -63,6 +64,7 @@ Analyzes several sources in parallel, aggregates findings with confidence scores
 1. Parse the options. Read `.midas/config.yml` for `area` when `--area` isn't given.
 2. Check `.midas/docs/` exists. If not, offer `/agentic-midas:init` first.
 3. Read `.midas/docs/INDEX.md`, the existing standard files and `.midas/docs/knowledge/review-lessons/` (if any), to tell updates from creates.
+   Then run `node ${CLAUDE_PLUGIN_ROOT}/scripts/midas-standards.mjs` (the **Standards cascade** section of `../../reference/midas-paths.md`). Its standards with a `layer` other than `repo` are the **inherited** ones: the home repo's rules for every repo and for this repo's stack. Read them and keep their keys (`<category>/<name>.md`); they count as existing guidance from here on. Show its `warnings` once. Without a home it lists the repo layer only, and nothing is inherited.
 4. Work out the PR source: the `origin` remote gives the Azure DevOps org, project and repo (`git@ssh.dev.azure.com:v3/<org>/<project>/<repo>` — the repo name is the last segment, e.g. `BigChange.JobFinance`); the base branch follows `../../reference/work-items.md` (`BigChange` → `WebRelease2`, otherwise `origin/HEAD`).
 5. Show the plan (scope, area, sources, PR count) and confirm with AskUserQuestion. With `--pr-count=all` or over 200, say how many PRs that is (`git log --first-parent origin/<base> --format=%s -- <area> | grep -c '^Merged PR'`) and that mining takes one subagent per ~300 comments.
 6. Create a temp directory (`mktemp -d`) and, unless `--skip-external` or scope `quick`, collect the comments with the script in this skill's base directory (run it from the repo root, `timeout: 600000`):
@@ -84,7 +86,7 @@ Analyzes several sources in parallel, aggregates findings with confidence scores
 | 5: CI and hooks | no `--skip-external` | `references/external-analyzer-prompt.md` | 1 |
 | 5: PR reviews | comments collected | `references/pr-batch-miner-prompt.md` | 1 per `{tmpdir}/prs/batches/batch-NN.jsonl` |
 
-3. Fill the placeholders (`[scope]`, `[area]`, `[org]`, `[project]`, `[repo]`, `[batch_file]`, `[batch_number]`, `[existing_guidance]` — the CLAUDE.md files, `.claude/rules/**` and `.midas/docs/` files —, `[output_file]`).
+3. Fill the placeholders (`[scope]`, `[area]`, `[org]`, `[project]`, `[repo]`, `[batch_file]`, `[batch_number]`, `[existing_guidance]` — the CLAUDE.md files, `.claude/rules/**`, `.midas/docs/` files and the inherited standards' paths —, `[output_file]`).
 4. Launch all subagents in one message (Agent tool, `subagent_type: general-purpose`). With more than 8 batches, launch the first 8 with the other phases and the rest as they finish.
 5. Wait for all of them, then Read each temp file.
 6. Show the number of findings per phase, the PR stats (PRs read, with review comments, comments, date range) and the patterns and lessons found per batch.
@@ -94,8 +96,13 @@ Analyzes several sources in parallel, aggregates findings with confidence scores
 Read `references/aggregation-strategy.md`, then:
 - **Standards**: merge the PR patterns across batches (union of PR ids — the PR count decides the score), combine with the other phases, deduplicate on `category + standard_name`, score, detect conflicts, group into High (≥ 80), Medium (60-79), Low (< 60), and filter by `--confidence`.
 - **Lessons**: merge across batches, drop those a standard or existing guidance now covers, group by module and topic.
+- **Inherited standards**: compare every standard with them.
+  - *Already covered* → drop it, or keep only what this repo adds (a detail, an example, a PR showing how it's applied), written as an addition, not a copy.
+  - *This repo does it differently* → a conflict with the inherited file as side A.
+  - *Would land on an inherited key* (same `<category>/<name>.md`) → rename the file so it sits beside the inherited one, unless it's a deliberate replacement (Phase 7).
+  - *Holds beyond this repo* (generic, no path or module of this repo in its evidence) → also mark it **for the home**: Phase 9 lists it as a candidate for the shared layers.
 
-Show: raw findings, unique standards, conflicts, lessons per module.
+Show: raw findings, unique standards, conflicts, lessons per module, findings dropped as inherited.
 
 ### Phase 7: Review and Approval
 
@@ -115,7 +122,7 @@ Then Medium, Low, and Conflicts (`| # | Standard | Conflict | Sources A | Source
 - **High**: AskUserQuestion — apply all, or review one by one (full evidence, examples, score breakdown).
 - **Medium**: one by one — Accept / Modify / Skip.
 - **Low**: table rows only; offer to expand or skip all.
-- **Conflicts**: each with both sides' evidence — side A, side B, skip, or custom.
+- **Conflicts**: each with both sides' evidence — side A, side B, skip, or custom. For a conflict with an inherited standard, the options are: keep the inherited rule (recommended unless the evidence is strong); add this repo's rule in its own file; replace the inherited file for this repo (a file at the same key); or add its key to `standards_exclude`. Name the inherited file and its layer in the question.
 
 With `--auto-apply`, findings ≥ 90 are approved without asking.
 
@@ -135,7 +142,8 @@ Show: created, updated, total standards and lessons.
 
 - Sources analyzed: config files, code files sampled, docs parsed, PRs read (with review comments, comments, date range), pipelines read
 - Standards applied, by category; lessons written, by module
-- Standards skipped (low confidence, declined)
+- Standards skipped (low confidence, declined) and findings dropped because an inherited standard covers them
+- **Candidates for the home**: the findings marked for the home in Phase 6, each with its evidence and the layer it fits (`all/` when it holds in every repo, `<stack>/` when in every repo of the stack). Nothing is written there: say that a shared standard is added by a pull request to the home repo.
 - Next steps: review `.midas/docs/standards/` and `knowledge/`, commit them if the docs are shared, re-run after a batch of PRs. When few PRs had review comments, suggest a larger `--pr-count` or a wider `--area`.
 
 Delete the temp directory only after the summary, and only if the user doesn't want the raw comments (`{tmpdir}/prs/pr-comments.jsonl`) kept.

@@ -15,12 +15,48 @@ It prints JSON:
 | `home` | the home repo's root, or `null` |
 | `homeSource` | how the home was found: `env` (`MIDAS_HOME`), `repo-config` (`home:` in the repo's `.midas/config.yml`), `cwd` (the session runs inside it), or `null` |
 | `tasks` | where task folders go (`<tasks>/development/…`, `<tasks>/research/…`): the home's `.midas/tasks` when there is a home, otherwise the repo's |
+| `legacyTasks` | the code repo's own `.midas/tasks` when there is a home and that folder exists (task folders from before the home), otherwise `null` |
+| `tasksShared` | whether task folders are committed: `tasks_shared: true` in the config next to `tasks` (the home's in home mode) |
 | `docs` | the code repo's `.midas/docs` (its standards, decisions, review lessons), or `null` without a code repo |
 | `homeDocs` | the home's `.midas/docs` (shared across repos), or `null` |
 | `config` | the `.midas/config.yml` to read options from: the code repo's, or the home's without one |
 | `repoName` | the code repo's name in the home's `.midas/repos.json`, matched by its `origin` remote, or `null` |
 | `stack` | that entry's stack (`dotnet`, `dotnet-framework`, `react`, `sql`), or `null` |
 | `warnings` | reasons a configured home was ignored, or the repo is missing from the map; show them to the user |
+
+## Task folders
+
+Every skill that creates or looks up a task folder runs the resolver once, at the start, and shows its `warnings` once. Then:
+
+- **New folders go under `tasks`.** Every `.midas/tasks/…` path a skill names means `<tasks>/…`.
+- **Existing folders** (to resume a task, or to skip work already done) are looked up under `tasks`, then under `legacyTasks`. A folder found under `legacyTasks` is resumed where it is; don't move it. A task path the user passes is tried the same way, then as given.
+- **Repos.** In home mode the task folder lives in another repo than the code. Record the repos the task changes as `task.repos` in its `orchestrator-state.yml`: `{name, path}`, with `name` from the home's `.midas/repos.json` (`repoName` for the current repo, the folder name for a repo the map lacks) and `path` its absolute root.
+- **Paths written into a repo's files** (decision cards, PR descriptions) are relative to the repo that holds the folder. A folder in the home is written as `home:.midas/tasks/…`.
+- **Committing** follows `tasksShared`. When false, task folders are never staged. When true, in repo mode the task folder is staged with the code, as before. A folder resumed under `legacyTasks` follows the code repo's own rules instead: stage it with the code only when that repo's `.midas/config.yml` says `tasks_shared: true` and git doesn't ignore it (`git check-ignore -q <folder>` fails). In home mode it is never staged with the code: commit it in the home repo on its own (`git -C <home> add <folder>`, then `docs: #<id> <slug>` or the home's own commit rules), after the same `AskUserQuestion` yes as the code commit, and push the home only when the user says so. The dashboard files (`dashboard.html`, `dashboard-data.js`) stay unstaged either way.
+- **Permissions.** In home mode the task folder is outside the session's repo, so Claude Code asks before each write there unless the home is in the user's `permissions.additionalDirectories`. When a write to it is refused, say that and how to add it; don't fall back to the repo's `.midas/tasks`.
+
+## Standards cascade
+
+Standards come in three layers, from the most general: the home's `.midas/docs/standards/all/`, the home's `.midas/docs/standards/<stack>/` (the repo's `stack` in `repos.json`), and the repo's own `.midas/docs/standards/`. Each layer keeps the repo layout, `<category>/<name>.md`, and that relative path is the key:
+
+- A file with the same key in a later layer replaces the earlier one whole. To change a shared rule for one repo, copy the file to the same path in the repo and edit it there.
+- `standards_exclude` in the repo's `.midas/config.yml` drops inherited keys this repo doesn't follow:
+
+  ```yaml
+  standards_exclude:
+    - process/pull-requests.md
+  ```
+
+- Without a home there is only the repo layer; a repo missing from `repos.json` gets no stack layer, and a warning.
+
+```bash
+node ${CLAUDE_PLUGIN_ROOT}/scripts/midas-standards.mjs [--cwd DIR]          # JSON: layers, standards (key, layer, path), overridden, excluded, warnings
+node ${CLAUDE_PLUGIN_ROOT}/scripts/midas-standards.mjs [--cwd DIR] --paths  # the winning files, one per line; warnings on stderr
+```
+
+`/standards-discover` (and so `/init`) reads the inherited layers first: it drops findings they already cover, never writes a file at an inherited key unless the user picks that, and lists generic findings as candidates for the home instead of writing there.
+
+The repo's `.midas/docs/INDEX.md` still describes its own standards; skills add every winner `--paths` prints to `standards_sources`, so an inherited file and a repo file the index missed both get in. Rules that conflict across differently named files are not resolved by the script: the repo's own standard wins.
 
 ## How the home is found
 
@@ -40,4 +76,5 @@ The home's `.midas/repos.json` lists every code repo: `name`, `folder` (where to
 node ${CLAUDE_PLUGIN_ROOT}/scripts/midas-repos.mjs check            # repos you lack, extra clones, clones the map doesn't know
 node ${CLAUDE_PLUGIN_ROOT}/scripts/midas-repos.mjs render --write   # regenerate the Repos section of the home's CLAUDE.md
 node ${CLAUDE_PLUGIN_ROOT}/scripts/midas-repos.mjs render --check   # exit 1 when CLAUDE.md is out of date with the map
+node ${CLAUDE_PLUGIN_ROOT}/scripts/midas-repos.mjs locate <name|folder|remote>   # JSON: the map entry and its local clones (dirs), the map's folder first
 ```
