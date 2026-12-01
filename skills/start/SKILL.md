@@ -91,9 +91,12 @@ Write the answer in the chat. Keep it short:
 The developer picks the path; never start one on your own. When step 4 found a command, ask with AskUserQuestion, "How do you want to go on with #<id>?":
 
 1. **The step's command (Recommended)**, for example `/quick-bugfix`. It does this one step and names the next. Every later step stays the developer's call.
-2. **Another step that fits**, only when step 4 had a close second (`/develop` instead of `/quick-bugfix`, `/refine-item` before `/feature`). Never offer `/feature` for a Bug or an Enabler, or `/quick-bugfix` for a change in several repos.
-3. **`/deliver`: the whole path to Done.** Only for a Bug, User Story or Enabler. Before it runs, it asks for a mandate that says what it may decide alone. It stops at every gate the mandate keeps, and every merge stays the developer's.
-4. **Just the line.** The developer starts it elsewhere.
+2. **`/develop --allow`: a supervisor decides the gates.** Offer it right after `/develop` whenever `/develop` is the step or its close second. The same `/develop`, but the `gate-supervisor` agent answers every gate in the developer's place, within the work item. The run ends with a report of every decision, the low-confidence ones and assumptions first. It stops instead of guessing (a dirty tree, failing verification, a critical finding), never merges, and opens PRs only as drafts. Permission prompts for Azure DevOps changes still come to the developer.
+3. **Another step that fits**, only when step 4 had a close second (`/develop` instead of `/quick-bugfix`, `/refine-item` before `/feature`). Never offer `/feature` for a Bug or an Enabler, or `/quick-bugfix` for a change in several repos.
+4. **`/deliver`: the whole path to Done.** Only for a Bug, User Story or Enabler. Before it runs, it asks for a mandate that says what it may decide alone. It stops at every gate the mandate keeps, and every merge stays the developer's.
+5. **Just the line.** The developer starts it elsewhere.
+
+The question takes at most four options: keep the first four that apply, in this order. When "Just the line" doesn't fit, end the question with "(or answer 'line' to start it yourself)" and treat that answer as option 5.
 
 Each builder option says in its description where the spec and plan end up. `/develop` and `/quick-bugfix` write a task folder under the home's `tasks`, committed in the home. `/feature` keeps them on a private Claude Doc, with no task folder.
 
@@ -101,11 +104,11 @@ When step 4 found no command (waiting, in progress, done), or the evidence left 
 
 **After the answer:**
 - **Just the line:** stop.
-- **A command: run it here.** Run it in this session with the Skill tool: `agentic-midas:<command>`, args `<id>` (for `/feature`, it takes the folder that holds the clones as its `root`). The repos in scope and their evidence are already in this session, so the command starts from them; it works in each repo's clone as **Where the work runs** in `../../reference/midas-paths.md` says.
+- **A command: run it here.** Run it in this session with the Skill tool: `agentic-midas:<command>`, args `<id>`, plus `--allow` when the developer picked `/develop --allow` (for `/feature`, it takes the folder that holds the clones as its `root`). The repos in scope and their evidence are already in this session, so the command starts from them; it works in each repo's clone as **Where the work runs** in `../../reference/midas-paths.md` says.
   - First check this session reaches every repo in scope: the folder that holds the clones, or each clone, is among its working directories (the environment lists them). When it doesn't, say once to run `/add-dir <home>/..`, or to add that folder to `permissions.additionalDirectories` as the home's README says, and run the command when the developer has.
   - When a repo needs its own `.claude/` hooks or MCP servers for the work (the reference says when), or the developer would rather not add the folder, fall back as below.
 - **Fallback, in the desktop app with the home found through `MIDAS_HOME`** (the resolver's `homeSource` is `env`): start it in a new session with `mcp__ccd_session__start_session` (load it with ToolSearch).
-  - Pass `initiation: "user_asked"`, `context: "fresh"`, `cwd` set to the folder from step 5's line, `title` `AB#<id> <repo>: <item title>` and `prompt` `/agentic-midas:<command> <id>`.
+  - Pass `initiation: "user_asked"`, `context: "fresh"`, `cwd` set to the folder from step 5's line, `title` `AB#<id> <repo>: <item title>` and `prompt` `/agentic-midas:<command> <id>` (with `--allow` when picked; the same goes for step 5's line).
   - Link the session as `[AB#<id>](#<session id>)` and stop. The work goes on there, and this session doesn't follow it.
   - The new session finds the home only through `MIDAS_HOME`, which is why this needs `homeSource` `env`.
 - **Fallback anywhere else** (the CLI, no `start_session` tool, or a home found by cwd): give step 5's line once more as the one to run, and stop.
