@@ -36,13 +36,15 @@ For a bug that grows beyond a quick fix, suggest the full workflow, `/agentic-mi
 
 **Never invent facts:** what you don't know about the bug is a question for the user, not an assumption.
 
+**The repo.** This session may be in the home, in the folder that holds the clones, or in the code repo. Follow **Where the work runs** in `../../reference/midas-paths.md`: settle the one repo the fix lands in, find its clone, check the session can reach it, and do every read, git, build and test command below in that clone. A fix that needs several repos is `/agentic-midas:develop`.
+
 ### Step 2: Find the standards
 
-Read standards for the bug's area while analysing and planning, not as a bulk upfront read.
+Read standards for the bug's area while analysing and planning, not as a bulk upfront read. Every path below is in the repo's clone.
 
 - If `.midas/docs/INDEX.md` exists, read it, **then the specific standard files it points to that match the bug area** (an API bug → API and error-handling standards; a query bug → data-access standards). Reading INDEX.md alone is not enough. Also read the review lessons for the bug's module (`.midas/docs/knowledge/review-lessons/<module>.md`) and the decision cards INDEX.md lists for that area, when they exist.
 - Otherwise the standards are the repo's `CLAUDE.md` (plus nested `CLAUDE.md` files in the folders you touch) and `.claude/rules/**`. Mention once, at the end, that `/agentic-midas:init` can build `.midas/docs/` from the code, the pipelines and past PR reviews.
-- Either way, run `node ${CLAUDE_PLUGIN_ROOT}/scripts/midas-standards.mjs --paths`: the files it prints from outside the repo are the home repo's global and stack standards that apply here (`../../reference/midas-paths.md`, **Standards cascade**). Pick the ones that match the bug area by their path and first heading (`head -n 5`), and read those in full; where the repo's own standards cover the same topic, the repo's win.
+- Either way, run `node ${CLAUDE_PLUGIN_ROOT}/scripts/midas-standards.mjs --paths --cwd <clone>`: the files it prints from outside the repo are the home repo's global and stack standards that apply here (`../../reference/midas-paths.md`, **Standards cascade**). Pick the ones that match the bug area by their path and first heading (`head -n 5`), and read those in full; where the repo's own standards cover the same topic, the repo's win.
 - Apply them in the fix plan (Step 4) and the fix (Step 7).
 
 ### Step 3: Analyse and assess complexity

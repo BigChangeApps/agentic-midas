@@ -40,6 +40,20 @@ Every skill that creates or looks up a task folder runs the resolver once, at th
 - **Committing** follows `tasksShared`. When false, task folders are never staged. When true, in repo mode the task folder is staged with the code, as before. A folder resumed under `legacyTasks` follows the code repo's own rules instead: stage it with the code only when that repo's `.midas/config.yml` says `tasks_shared: true` and git doesn't ignore it (`git check-ignore -q <folder>` fails). In home mode it is never staged with the code: commit it in the home repo on its own (`git -C <home> add <folder>`, then `docs: #<id> <slug>` or the home's own commit rules), after the same `AskUserQuestion` yes as the code commit. Before staging, run `grep -rlF "$HOME" <folder> --exclude=dashboard.html --exclude=dashboard-data.js`: rewrite every hit as the rule above says, and stage only when it prints nothing. Push the home only when the user says so. The dashboard files (`dashboard.html`, `dashboard-data.js`) stay unstaged either way.
 - **Permissions.** In home mode the task folder is outside the session's repo, so Claude Code asks before each write there unless the home is in the user's `permissions.additionalDirectories`. When a write to it is refused, say that and how to add it; don't fall back to the repo's `.midas/tasks`.
 
+## Where the work runs
+
+A builder (`/develop`, `/quick-bugfix`, and `/deliver` through them) runs wherever the session is: in the home (where `/start` runs it), in the folder that holds the clones, or in a code repo. It never assumes the session's folder is the repo it changes.
+
+- **The repos in scope** come from `/start`'s answer when it ran earlier in this session, or from `task.repos` when a task resumes. Otherwise, in a code repo that repo is in scope (`repoName`). In the home, find them from the item as `/start`'s step 3 does, and confirm them with AskUserQuestion.
+- **Work in each repo's clone.** Find it with `midas-repos.mjs locate "<name>"` (the first of its `dirs`). Then:
+  - read that repo's `CLAUDE.md`, `.claude/rules/**` and `.midas/docs/INDEX.md` there;
+  - resolve its standards with `midas-standards.mjs --paths --cwd <clone>`;
+  - run every git, `az`, build and test command there: `git -C <clone> …`, or `cd <clone> && …` inside the one command.
+
+  Give each subagent the clone it works in.
+- **Access.** Each clone must be inside the session's working directories, or Claude Code asks before every write and command there. The setup adds the folder that holds the clones to `permissions.additionalDirectories`, which covers the home and every repo. When a clone is outside, say once to run `/add-dir <folder that holds the clones>` or to add it to the settings, and go on when it is.
+- **What a session elsewhere doesn't load.** A repo's own `.claude/` settings, hooks and MCP servers load only in a session started in that repo. When the work needs one of them (the repo's `CLAUDE.md` or `.claude/settings.json` names a hook or MCP server the change relies on), say so and give the line that starts the command in that repo instead.
+
 ## Standards cascade
 
 Standards come in three layers, from the most general: the home's `.midas/docs/standards/all/`, the home's `.midas/docs/standards/<stack>/` (the repo's `stack` in `repos.json`), and the repo's own `.midas/docs/standards/`. Each layer keeps the repo layout, `<category>/<name>.md`, and that relative path is the key:
