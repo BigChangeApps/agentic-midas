@@ -298,7 +298,7 @@ export const register: Register = on => {
       )
     }
 
-    // An epic plan only creates items, even when it plans into an existing epic.
+    // An epic plan always offers Create, even when it plans into an existing epic or reshapes its features.
     const isEpic = d.type === EPIC
     const isRefine = d.id !== undefined && !isTests && !isEpic
     const heading = isTests
