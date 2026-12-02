@@ -127,3 +127,14 @@ export function originOf(dir) {
     return null
   }
 }
+
+const gitOut = (dir, args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+
+// What a clone or worktree has checked out: its branch (null when detached or unreadable) and whether it has uncommitted work, untracked files included.
+export function checkoutOf(dir) {
+  try {
+    return { branch: gitOut(dir, ['branch', '--show-current']) || null, dirty: gitOut(dir, ['status', '--porcelain']) !== '' }
+  } catch {
+    return { branch: null, dirty: false }
+  }
+}

@@ -51,6 +51,11 @@ A builder (`/develop`, `/quick-bugfix`, and `/deliver` through them) runs wherev
   - run every git, `az`, build and test command there: `git -C <clone> …`, or `cd <clone> && …` inside the one command.
 
   Give each subagent the clone it works in.
+- **One task per checkout.** Several sessions may run at once, each on its own item, but a checkout holds one branch. `locate` lists every checkout of the repo next to the home, worktrees included, in `checkouts` with its `branch` and whether it is `dirty`.
+  - **Which checkout.** When the task has a `task.branch`, work in the checkout on that branch. Otherwise take the first of `dirs` when it is clean and on the base branch.
+  - **Busy.** A checkout is busy when it is dirty or on another task's branch: another session, or unfinished work. Never switch, stash or reset it. Ask with AskUserQuestion: give this task its own worktree next to the clones (Recommended), or stop. The worktree is `git -C <clone> worktree add <folder that holds the clones>/<folder>-<id> -b <task branch> origin/<base>`, after `git -C <clone> fetch origin <base>`. It has the same remote, so `locate` finds it again on resume, and the task folder still records only the branch.
+  - **Clean up** after the PR merges: `git -C <clone> worktree remove <worktree>`. Say so in the final summary; never remove one yourself.
+  - **One session per item.** Two sessions on the same item write the same task state. When the task's state was updated in the last few minutes by a run that hasn't ended, say so and ask before going on.
 - **Access.** Each clone must be inside the session's working directories, or Claude Code asks before every write and command there. The setup adds the folder that holds the clones to `permissions.additionalDirectories`, which covers the home and every repo. When a clone is outside, say once to run `/add-dir <folder that holds the clones>` or to add it to the settings, and go on when it is.
 - **What a session elsewhere doesn't load.** A repo's own `.claude/` settings, hooks and MCP servers load only in a session started in that repo. When the work needs one of them (the repo's `CLAUDE.md` or `.claude/settings.json` names a hook or MCP server the change relies on), say so and give the line that starts the command in that repo instead.
 

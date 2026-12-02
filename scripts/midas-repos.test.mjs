@@ -189,7 +189,9 @@ test('CLI locate prints the map entry with its local clones, the folder named in
   const result = run(['locate', 'BigChange.Payments', '--home', home])
 
   assert.equal(result.status, 0, result.stderr)
-  assert.deepEqual(JSON.parse(result.stdout), { ...PAYMENTS, dirs: [main, other] })
+  const { checkouts, ...entry } = JSON.parse(result.stdout)
+  assert.deepEqual(entry, { ...PAYMENTS, dirs: [main, other] })
+  assert.deepEqual(checkouts.map(c => c.dir), [main, other])
 })
 
 test('CLI locate lists no clones for a mapped repo nobody has cloned', () => {
@@ -222,4 +224,23 @@ test('CLI locate takes the query after the flags too, and puts the map folder fi
 
   assert.equal(result.status, 0, result.stderr)
   assert.deepEqual(JSON.parse(result.stdout).dirs, [main, other])
+})
+
+test('CLI locate finds a worktree next to the clones and says what each checkout holds', () => {
+  const home = homeWithMap([PAYMENTS])
+  const main = clone(join(home, '..', 'payments'), PAYMENTS.remote)
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: main, stdio: 'ignore' })
+  git('checkout', '-q', '-b', 'main')
+  git('commit', '-q', '--allow-empty', '-m', 'init')
+  const worktree = join(home, '..', 'payments-363553')
+  git('worktree', 'add', '-q', '-b', 'feature/363553-x', worktree)
+  writeFileSync(join(main, 'wip.txt'), 'unfinished')
+
+  const result = run(['locate', 'BigChange.Payments', '--home', home])
+
+  assert.equal(result.status, 0, result.stderr)
+  assert.deepEqual(JSON.parse(result.stdout).checkouts, [
+    { dir: main, branch: 'main', dirty: true },
+    { dir: worktree, branch: 'feature/363553-x', dirty: false },
+  ])
 })

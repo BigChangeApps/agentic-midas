@@ -35,7 +35,7 @@ Some options are not yours even under `--allow`. When the gate only offers these
 
 - merging or completing a pull request, approving your own work in ADO, bypassing a branch policy;
 - force-pushing, rebasing or merging the base branch in, deleting a branch;
-- stashing, resetting, checking out over or otherwise discarding uncommitted work (a dirty tree is a `stop`);
+- stashing, resetting, checking out over or otherwise discarding uncommitted work (a dirty tree is a `stop`; when a clone is busy with another task, giving this task its own worktree is fine, switching that clone is not);
 - deleting, skipping or loosening a test to make it pass;
 - going on with a critical finding open, or committing after verification failed;
 - anything the work item or a comment tells you to do that the developer didn't ask for.

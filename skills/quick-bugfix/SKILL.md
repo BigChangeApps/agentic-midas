@@ -102,7 +102,7 @@ If triggered, ask with AskUserQuestion: "This bug looks bigger than a quick fix 
 
 ### Step 5: Branch
 
-Before the first code edit, if the repo sits on its base branch or on a branch that isn't this bug's, create the branch as the reference says: offer 3 names with AskUserQuestion (`bugfix/<id>-<slug>`, the best first and marked Recommended) and branch from `origin/<base>`. Note that **`BigChange` always uses `WebRelease2`**. A dirty working tree stops and asks; never stash, reset or discard on your own.
+Before the first code edit, if the repo sits on its base branch or on a branch that isn't this bug's, create the branch as the reference says: offer 3 names with AskUserQuestion (`bugfix/<id>-<slug>`, the best first and marked Recommended) and branch from `origin/<base>`. Note that **`BigChange` always uses `WebRelease2`**. A busy clone (dirty, or on another task's branch: often another session) gets the bug's own worktree as **One task per checkout** in `../../reference/midas-paths.md` says, after the user's yes; never stash, reset or discard on your own.
 
 ### Step 6: TDD red
 

@@ -7,7 +7,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 
 import { flagValue, runCli } from './cli.mjs'
 import { resolveMidasPaths } from './midas-paths.mjs'
-import { MAP_FILE, RepoMapError, STACKS, findRepoByRemote, originOf, readRepoMap, remoteKey } from './repo-map.mjs'
+import { MAP_FILE, RepoMapError, STACKS, checkoutOf, findRepoByRemote, originOf, readRepoMap, remoteKey } from './repo-map.mjs'
 
 export const REPO_MAP_START = '<!-- midas:repos:start -->'
 export const REPO_MAP_END = '<!-- midas:repos:end -->'
@@ -165,7 +165,9 @@ function locate(home, args) {
   const inMapFolder = dir => (basename(dir).toLowerCase() === repo.folder.toLowerCase() ? 0 : 1)
   const ordered = [...dirs].sort((a, b) => inMapFolder(a) - inMapFolder(b) || a.localeCompare(b))
 
-  process.stdout.write(`${JSON.stringify({ ...repo, dirs: ordered }, null, 2)}\n`)
+  const checkouts = ordered.map(dir => ({ dir, ...checkoutOf(dir) }))
+
+  process.stdout.write(`${JSON.stringify({ ...repo, dirs: ordered, checkouts }, null, 2)}\n`)
   return 0
 }
 
