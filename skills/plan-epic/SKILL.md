@@ -1,6 +1,6 @@
 ---
 name: plan-epic
-description: Plan a Midas epic in Azure DevOps from a Productboard feature, a brief or an existing epic. Maps the code it touches, splits it into features with one User Story (or Enabler) each, whose In scope and Out of scope point at the sibling features, drafts the plan as one Claude Doc the user edits and comments on, and creates the Epic, Features and children only after an explicit yes. Runs only when typed as /plan-epic.
+description: Plan a Midas epic in Azure DevOps from a Productboard feature, a brief or an existing epic. Maps the code it touches, splits it into features with one User Story (or Enabler) each, whose In scope and Out of scope point at the sibling features, drafts the plan as one Claude Doc the user edits and comments on, and creates the Epic, Features and children only after an explicit yes. When the epic already has features, it checks them against the team's slicing rules and asks whether to review and reshape them, build on top, or just see the findings. Runs only when typed as /plan-epic.
 argument-hint: "<productboard link | epic id or link [what to add] | brief>"
 disable-model-invocation: true
 ---
@@ -16,7 +16,7 @@ First read `../../reference/work-items.md`, relative to this skill's base direct
 Read `$ARGUMENTS`:
 
 - **A Productboard link** (`productboard.com`): call `entities_get_entities` with the link unchanged and the fields `description`, `status`, `owner` and `timeframe`. Then `entities_get_entity_relationships` for its parent, initiative and subfeatures. Open any Productboard document its description links (`documents_get_document`). Then `entities_hybrid_search` with the problem in one sentence, `types: ["feature", "document"]`: related ideas and analysis docs hold the evidence (uptake, customer numbers, quotes) and the neighbouring ideas that become Out of scope lines. Keep the ones that overlap for **Related work**. New epic, unless step 2 finds one already made from this item.
-- **An ADO id or link**: `wit_work_item` `get` with `expand: "Relations"`. It must be an Epic; otherwise say this command plans epics, and stop. Keep its `rev` and `multilineFieldsFormat`. Load its features: `get` each child with `expand: "Relations"` to see its own children (`get_batch` can't return relations), then `get_batch` with `fields` for the titles, types and states of them all. This plan adds features to that epic. If its Description is still a placeholder (a few lines, or the template's empty sections), the plan drafts the epic too. **Text after the id is what to add**, such as one new feature: plan only that, as one or more new features under the epic, and leave the rest of the epic as it is.
+- **An ADO id or link**: `wit_work_item` `get` with `expand: "Relations"`. It must be an Epic; otherwise say this command plans epics, and stop. Keep its `rev` and `multilineFieldsFormat`. Load its features: `get` each child with `expand: "Relations"` to see its own children (`get_batch` can't return relations), then `get_batch` with `fields` for the titles, types, states, descriptions and acceptance criteria of the features, and the titles, types, states and area paths of their children. What happens to existing features is decided at the end of step 2. If its Description is still a placeholder (a few lines, or the template's empty sections), the plan drafts the epic too. **Text after the id is what to add**, such as one new feature: plan only that, as one or more new features under the epic, and leave the rest of the epic as it is.
 - **A brief**, pasted text, or nothing because the subject is in this conversation: new epic. Search Productboard for it too (`entities_hybrid_search` as above): the idea may already be there under another name. A matching feature becomes the source, after the user confirms it's the same thing, and related ideas feed the evidence and Out of scope lines. Without Productboard, expect more **Still needed** questions: evidence, numbers and competitors are never invented.
 
 Name the session as the reference's **Session title** says: `Plan epic #<id>: <title>` once an epic id is known, otherwise `Plan epic: <title>`.
@@ -29,6 +29,25 @@ Name the session as the reference's **Session title** says: `Plan epic #<id>: <t
 - From a brief: there's no link to match, so list the epics that look like the same thing and ask which one, if any, to plan into.
 
 Then `search_workitem` with 3 to 6 key terms, area `["BigChange\\Finance\\Midas"]`, types Epic, Feature and User Story. Keep up to 5 that overlap. If another open epic clearly covers the same thing, ask before going on: plan into that epic, plan a new one, or stop.
+
+**Then, when the epic already has features**, whether its id was given or the search above found it, check them before planning anything. The check only reads what step 1 loaded, so it always runs. Against the rules in step 3's **What the map adds** and step 5, look for:
+
+- a feature with more than one child, other than a setup Enabler with its story, or with none, other than the bugs feature;
+- a feature for access or permissions, for backend or sync changes to existing code, or for one small part such as a menu entry, a picker or a banner;
+- two features whose descriptions or criteria cover the same thing;
+- an epic Description that is a placeholder or has no Scope;
+- a child under a feature it doesn't belong to, or outside `BigChange\Finance\Midas`.
+
+Count what you find, and note which items are locked because work on them has started (step 5 says which): a locked item is never reshaped.
+
+- **Text after the id** (what to add): don't ask. Build on top, and give the findings in chat in one or two lines, with an offer to run `/plan-epic <id>` again on its own to review them.
+- **No features, or only the bugs feature:** don't ask. Plan the epic as usual.
+- **Otherwise**, one AskUserQuestion, header `Existing`, with the counts in the question (for example "This epic has 20 features and 95 children: 14 features have more than one child, and access is a feature of its own. What should this plan do with them?"). Options, the recommended one first with `(Recommended)` on it: **Review and reshape** when the check found rule breaks in items that aren't locked, otherwise **Build on top**.
+  - **Review and reshape**: check every existing item against the rules and the code, and plan the epic as it should be, reusing the existing items wherever they fit. Writes to existing items only after a yes.
+  - **Build on top**: leave the existing features as they are and plan only what's missing.
+  - **Just show me the findings**: write the review into a doc and change nothing.
+
+**Review and reshape** and **Just show me the findings** also read, with one `get_batch`, every child's description, acceptance criteria, success criteria, tags and rev, so no criterion is lost, and keep each item's `multilineFieldsFormat`. Name the session `Review epic #<id>: <title>` for either.
 
 ## 3. Map where it lives
 
@@ -44,6 +63,8 @@ Send one Explore agent (medium breadth), so its file reads stay out of this cont
 When a repo isn't checked out, `search_code` finds it in ADO. Keep it shallow: which repos and what's new, never designs or file lists. `/feature` works those out when it builds each story.
 
 **Check the map before the plan rests on it.** The agent's report is a lead, not evidence. Read the code yourself for every claim a feature, a repo in the feature map or a criterion depends on (a file, a field, what a component allows); an agent's "could" or "probably" needs this most. Leave out what doesn't hold up, and turn what you can't confirm into a **Still needed** question.
+
+**In a review, the existing items make claims too.** Give the Explore agent the claims the existing features and children make about the code ("reuse the existing permissions from the sales opportunity area", "the list already has a date filter"), and check each one yourself the same way. A claim that doesn't hold is a review finding, with the file that shows it.
 
 **Bugs found while mapping don't become features.** Say what you found in chat, with its evidence, and offer to raise it with `/new-item bug`. Once raised, list it under **Related work**.
 
@@ -88,11 +109,20 @@ The plan stands or falls on this step.
 - **Offer a `<Area> bugs & improvements` feature** for the bugs found along the way.
 - **Write stories as outlines.** Each story gets As a / I want to / So I can, a context line, In scope, Out of scope, and its acceptance criteria as bold group names with 1 to 3 plain bullets each. The full criteria (worked examples, exact wording) are written with `/refine-item` when the team picks the feature up: stories change a lot before then.
 
-With an existing epic, its features stay as they are. Plan the new ones around them and point Out of scope lines at them by id. Changes the existing items need go in the doc as suggestions for `/refine-item`, not into this plan.
+**Build on top:** the existing features stay as they are. Plan the new ones around them and point Out of scope lines at them by id. Changes the existing items need go in the doc as suggestions for `/refine-item`, not into this plan.
+
+**Review and reshape:** slice the epic by the rules above as if it were new, then fit the existing items onto that slicing, so their ids, comments and history carry on:
+
+- **Reuse before creating.** Each planned feature takes over the existing feature that matches it best, and its child the existing child that matches best; retitle and rewrite them as needed. Create an item only when nothing existing fits.
+- **Fold, never drop.** Every acceptance criterion of an item that is merged away moves into the story that takes it over, as a criterion or a criteria group. Criteria that contradict each other become a **Still needed** question. A criterion that is out of the epic's Scope gets its own line in the review, for the user to keep or drop.
+- **Started items are locked.** A story, Enabler or Bug past **New** (Ready or later) is locked, and so is a feature that is In Progress or Closed or has a locked child. A feature in New, Analysing or Ready hasn't started. A locked item keeps its title, fields and parent. Plan around it like an existing feature in **Build on top**, and put what it should change under **Suggested changes to existing items**, for `/refine-item`. A New item under a locked feature can still move.
+- **Every existing item gets one action** in the reshape map (step 6): Keep, Rewrite, Move under (with Rewrite when it also changes), Merge into, Remove, or Locked. Remove names the item that replaces it, or says the user agreed it's out of this epic.
+
+**Just show me the findings:** steps 4 and 5 are skipped. Step 3 still runs for the map and the code checks, and step 6 writes only the findings.
 
 ## 6. Draft the doc
 
-Create the doc with the docs connector, the way its own instructions say: the outline first, with one pending block per section below, open it with the Artifact tool, then fill one section per call. This plan is long, and the reference's **Draft doc** rule of one call is for single work items. Name it `Epic plan: <title>`. Layout:
+Create the doc with the docs connector, the way its own instructions say: the outline first, with one pending block per section below, open it with the Artifact tool, then fill one section per call. This plan is long, and the reference's **Draft doc** rule of one call is for single work items. Name it `Epic plan: <title>`, or `Epic review: <title>` for **Just show me the findings**. Layout:
 
 ```
 # Epic plan: <title>
@@ -100,6 +130,20 @@ Source: <Productboard link, epic link, or "Brief" with its first line>
 
 ## TL;DR
 <3 lines: what the epic delivers, how many features, what is MVP>
+                                 ← in a review: the features before → after, and how many items are
+                                   kept, rewritten, merged, moved, removed, created and locked
+
+## Review                        ← review only: the findings, most important first
+| # | Finding | Items | Rule or evidence |
+                                 ← Items as linked #ids; evidence is the rule broken, or the file that
+                                   shows a code claim doesn't hold
+
+## Reshape map                   ← Review and reshape only: one row per existing feature and child
+| Existing item | Type | State | Action | Becomes | Done |
+                                 ← Action: Keep, Rewrite, Move under #<id> (+ Rewrite), Merge into #<id>,
+                                   Remove (replaced by #<id>, or out of this epic), Locked (started).
+                                   Becomes: the feature or story in this plan that holds it now.
+                                   Done stays empty until step 8 writes the row
 
 ## What changes in Epic <id>         ← existing epic only, when the plan changes any of its fields
 - <Field>: <current, in short> → <new>   ← each field written: Description (a placeholder replaced by the
@@ -121,11 +165,12 @@ Source: <Productboard link, epic link, or "Brief" with its first line>
 ## Feature map
 | # | Feature | What users get | Child | Repos | Depends on | Phase |
                                  ← Child: User Story, Enabler, "Enabler + User Story", or none for the bugs feature.
-                                   Existing features: # = "#<id>", Feature, Child and Phase ("existing");
-                                   leave the other columns empty unless a new feature depends on it
+                                   Build on top, existing features: # = "#<id>", Feature, Child and
+                                   Phase ("existing"); leave the other columns empty unless a new
+                                   feature depends on it. Reshape: every row filled, reused ones as "#<id>"
 
 ## Features
-### 1. <Feature title>
+### 1. <Feature title>           ← a reused item keeps its id in its heading: "(#<id>)"
 **Description**: <value line with emoji> <paragraph> <Prototype Link>
 **Acceptance criteria**: <one paragraph>
 **User Story: <same title>**     ← or Enabler: with Description and Success criteria
@@ -147,7 +192,9 @@ Source: <Productboard link, epic link, or "Brief" with its first line>
                                            for /refine-item later
 ```
 
-Call `draft_work_item` with `type: "Epic"`, the epic's title, the doc's `url`, and `id` when the plan goes into an existing epic. The band always offers **Create** for an epic plan. In chat, two lines: how many features and children, and what is still needed.
+**Just show me the findings** writes only the TL;DR, Review, Where it lives, Still needed and Related work sections. Don't call `draft_work_item`, since there is nothing to create. In chat, the number of findings and the top three, then: reply `reshape it` to plan the changes from this doc here, or run `/plan-epic <id>` again later. On `reshape it`, carry on as **Review and reshape** from step 4, rename the doc `Epic plan: <title>` and add the sections it left out.
+
+Otherwise, call `draft_work_item` with `type: "Epic"`, the epic's title, the doc's `url`, and `id` when the plan goes into an existing epic. The band always offers **Create** for an epic plan. In chat, two lines: how many features and children (in a review, the reshape counts from the TL;DR), and what is still needed.
 
 **No docs tools?** Show the same layout in chat and end with `Create it, or tell me what to change.` Create only on a clear yes.
 
@@ -161,7 +208,8 @@ Follow the reference's **Working through the doc**. When a change moves somethin
 - an Out of scope line that no other story's In scope matches;
 - code claims that don't hold;
 - a changed screen behind a flag with no **Flag off** group;
-- criteria that can't be tested.
+- criteria that can't be tested;
+- in a reshape, an acceptance criterion of an existing item that no story in the plan holds any more (give it the existing items' ids too).
 
 Check each finding in the doc or the code, then add the ones that hold as doc comments and action them like any other.
 
@@ -171,18 +219,23 @@ On **"Create it."** (the band's Create) or a clear yes in chat:
 
 1. Read the doc as it stands.
 2. If **Still needed** asks anything that changes which features exist or what they cover, don't create; ask for it in chat. Missing product fields don't block. ADO fills in its own defaults on create (Priority 2 on every item, Marketing level ML3 on an epic), so say those are ADO's defaults for the product manager to change.
-3. **An existing epic:** read it again with `expand: "Relations"`. Compare it with the `rev` from step 1. When someone else changed a field you're about to write, show what changed and ask first. Changes to other fields (an iteration, a board column) don't stop you; say what they were in chat and go on.
-4. Write in this order, with area `BigChange\Finance\Midas`, iteration `BigChange\Midas`, `Custom.WSJF: 0` on every create (the reference's **Any type** says why) and rich text as the reference's **Creating** rule says. **Link each item as soon as it's created, and put its id in its doc heading (`(#<id>)`) straight away.** A feature or child whose heading already has an id exists: skip it.
+3. **An existing epic:** read it again with `expand: "Relations"`. Compare it with the `rev` from step 1. When someone else changed a field you're about to write, show what changed and ask first. Changes to other fields (an iteration, a board column) don't stop you; say what they were in chat and go on. **In a reshape**, do the same for every item in the reshape map whose row isn't done: one `get_batch` with `fields` (`System.Rev`, `System.State`, title and the fields the row changes), compared with the revs from step 2. An item that has become locked since then (step 5) isn't written: mark its row Locked and say so. When Create is carrying on after a failed run, the earlier run's own writes changed some revs too: check the item's history (`list_revisions`) and only stop for changes someone else made.
+4. Write in this order, with area `BigChange\Finance\Midas`, iteration `BigChange\Midas`, `Custom.WSJF: 0` on every create (the reference's **Any type** says why) and rich text as the reference's **Creating** rule says. **Link each item as soon as it's created, and put its id in its doc heading (`(#<id>)`) straight away.** A feature or child whose heading already has an id exists, so don't create it (in a reshape, its row in the reshape map says what to do with it).
    1. **The Epic**:
       - **New:** `wit_work_item_write` `create`, `workItemType: "Epic"`, the reference's **Epic fields**, plus its **Product fields** only where the doc gives a value. When the source is a Productboard item, `wit_work_item_link_write` `link` with `updates: [{ id: <epic id>, type: "hyperlink", url: <the Productboard link>, comment: "Productboard reference" }]`.
       - **Existing, with a What changes section:** `wit_work_item_write` `update` with exactly the fields that section lists (a changed Scope means sending the whole Description with that section changed), starting with `{ op: "test", path: "/rev", value: <rev from the read in item 3> }` and keeping each field's format (`multilineFieldsFormat`). Add the Productboard hyperlink the same way only if it's missing.
       - **Existing, otherwise:** leave it as it is.
    2. **Each Feature, in feature map order**: `create` with `workItemType: "Feature"`, its title, description, acceptance criteria and tags, then `link` it to the epic (`type: "parent"`). If it has a setup Enabler, create that next from the Enabler template, with the feature's tags and `Custom.AITicketCreation: Yes`, and `link` it to the feature, so its id exists before any story names it.
    3. **Each story, once every feature exists**: replace every `(#n in this plan)` with the real feature id and every setup Enabler with its id, then `create` it as a User Story (or the Enabler that is the feature's only child) from its template, with the feature's tags and `Custom.AITicketCreation: Yes`. `link` it to its feature (`type: "parent"`) before the next one.
-   4. **Build order:** for each feature map row with **Depends on**, link its child to the child it depends on with `type: "predecessor"`, and a setup Enabler to its own story the same way. One `link` call with all of them.
-5. **If a call fails**, stop. Show the error as it came back, read the epic again with `expand: "Relations"` to see what really exists, list that with links, and say nothing else was created. Pressing **Create** again carries on from there, because every item that exists has its id in the doc. Never slice again to resume. In a new session, `/plan-epic <epic id>` with the doc's link does the same.
-6. Add a first line to the doc: `Created in [Epic #<id>](<link>)`, with what was created. Call `draft_work_item` again with the same values plus `createdId: <epic id>` for a new epic, or `id: <epic id>` and `updated: true` for an existing one.
-7. Rename the session `Plan epic #<id>: <title>`.
-8. In chat: a table of what was created (type, id as a link, title, parent), the build order the predecessor links set, then one line on what comes next: `/refine-item <story id>` to write a story's full criteria when the team picks it up, then `/feature` to build a story (`/develop` for an Enabler), or `/deliver <id>` to take either from the board to Done.
+   4. **Existing items, in a reshape**, in three passes: every Rewrite, then every Move under, then every Merge into and Remove, so folded-in criteria and moved children are saved before any item goes. Mark each row's **Done** in the doc as soon as it's written. **Revs:** this run's own writes change revs too (linking a new story to a reused feature, or moving a child away from its old feature, changes that feature's rev), so item 3 is the check for other people's changes, and each `/rev` test below uses the rev from a `get` of that item made just before the write.
+      - **Rewrite:** `wit_work_item_write` `update` with the fields the plan changes (title, description, acceptance criteria, tags), starting with the `/rev` test and keeping each field's format.
+      - **Move under:** `wit_work_item_link_write` `unlink` with `id` and `type: "parent"` (an item has one parent, so no `url` is needed), then `link` it to the new parent (`type: "parent"`).
+      - **Merge into, Remove:** `update` `System.State` to `Removed`, with the `/rev` test, then a comment (`wit_work_item_comment_write`, `action: "add"`, `format: "Markdown"`): `Removed in the review of epic #<epic id>: <replaced by #<id> | out of this epic>.`, and a `related` link to the item that replaces it. Never delete an item. If ADO refuses `Removed` for that type, read the type's states (`wit_work_item` `get_type`) and ask.
+      - **Keep, Locked:** nothing to write. Mark the row done.
+   5. **Build order:** for each feature map row with **Depends on**, link its child to the child it depends on with `type: "predecessor"`, and a setup Enabler to its own story the same way. One `link` call with all of them, leaving out any link the item already has.
+5. **If a call fails**, stop. Show the error as it came back, read the epic again with `expand: "Relations"` to see what really exists, list that with links, and say nothing else was written. Pressing **Create** again carries on from there, because every item that exists has its id in the doc and every reshape row that was written is marked done. Never slice again to resume. In a new session, `/plan-epic <epic id>` with the doc's link does the same.
+6. Add a first line to the doc: `Created in [Epic #<id>](<link>)`, or `Reshaped [Epic #<id>](<link>)` after a review, with what was written. Call `draft_work_item` again with the same values plus `createdId: <epic id>` for a new epic, or `id: <epic id>` and `updated: true` for an existing one.
+7. Rename the session `Plan epic #<id>: <title>` (`Review epic #<id>: <title>` after a review).
+8. In chat: a table of what was written (type, id as a link, title, parent, and in a reshape what happened to it: created, rewritten, moved, removed), the build order the predecessor links set, then one line on what comes next: `/refine-item <story id>` to write a story's full criteria when the team picks it up, then `/feature` to build a story (`/develop` for an Enabler), or `/deliver <id>` to take either from the board to Done.
 
 **"Cancel, don't create this work item."** (the band's Cancel): write nothing to ADO. Reply `Cancelled — nothing created. The plan doc stays in your claude.ai gallery.`
