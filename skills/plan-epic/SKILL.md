@@ -1,7 +1,7 @@
 ---
 name: plan-epic
 description: Plan a Midas epic in Azure DevOps from a Productboard feature, a brief or an existing epic. Maps the code it touches, splits it into features with one User Story (or Enabler) each, whose In scope and Out of scope point at the sibling features, drafts the plan as one Claude Doc the user edits and comments on, and creates the Epic, Features and children only after an explicit yes. When the epic already has features, it checks them against the team's slicing rules and asks whether to review and reshape them, build on top, or just see the findings. Runs only when typed as /plan-epic.
-argument-hint: "<productboard link | epic id or link [what to add] | brief>"
+argument-hint: "<productboard link | epic id or link [productboard link] [what to add] | brief>"
 disable-model-invocation: true
 ---
 
@@ -16,16 +16,18 @@ First read `../../reference/work-items.md`, relative to this skill's base direct
 Read `$ARGUMENTS`:
 
 - **A Productboard link** (`productboard.com`): call `entities_get_entities` with the link unchanged and the fields `description`, `status`, `owner` and `timeframe`. Then `entities_get_entity_relationships` for its parent, initiative and subfeatures. Open any Productboard document its description links (`documents_get_document`). Then `entities_hybrid_search` with the problem in one sentence, `types: ["feature", "document"]`: related ideas and analysis docs hold the evidence (uptake, customer numbers, quotes) and the neighbouring ideas that become Out of scope lines. Keep the ones that overlap for **Related work**. New epic, unless step 2 finds one already made from this item.
-- **An ADO id or link**: `wit_work_item` `get` with `expand: "Relations"`. It must be an Epic; otherwise say this command plans epics, and stop. Keep its `rev` and `multilineFieldsFormat`. Load its features: `get` each child with `expand: "Relations"` to see its own children (`get_batch` can't return relations), then `get_batch` with `fields` for the titles, types, states, descriptions and acceptance criteria of the features, and the titles, types, states and area paths of their children. What happens to existing features is decided at the end of step 2. If its Description is still a placeholder (a few lines, or the template's empty sections), the plan drafts the epic too. **Text after the id is what to add**, such as one new feature: plan only that, as one or more new features under the epic, and leave the rest of the epic as it is.
+- **An ADO id or link**: `wit_work_item` `get` with `expand: "Relations"`. It must be an Epic; otherwise say this command plans epics, and stop. Keep its `rev` and `multilineFieldsFormat`. Load its features: `get` each child with `expand: "Relations"` to see its own children (`get_batch` can't return relations), then `get_batch` with `fields` for the titles, types, states, descriptions and acceptance criteria of the features, and the titles, types, states and area paths of their children. What happens to existing features is decided at the end of step 2. If its Description is still a placeholder (a few lines, or the template's empty sections), the plan drafts the epic too. **After the id**, a Productboard link is the epic's source (see below), never what to add. **Any other text after the id is what to add**, such as one new feature: plan only that, as one or more new features under the epic, and leave the rest of the epic as it is.
 - **A brief**, pasted text, or nothing because the subject is in this conversation: new epic. Search Productboard for it too (`entities_hybrid_search` as above): the idea may already be there under another name. A matching feature becomes the source, after the user confirms it's the same thing, and related ideas feed the evidence and Out of scope lines. Without Productboard, expect more **Still needed** questions: evidence, numbers and competitors are never invented.
+
+**An epic's Productboard item is its source too.** With an epic, load the Productboard item as the first bullet says: the link given after the id, otherwise the epic's own `Hyperlink` relation to `productboard.com` (its comment is usually `Productboard reference`). One item has several link forms, so compare items by the `id` that `entities_get_entities` returns, never by the link's text. When the given link and the epic's own link are different items, ask which one this epic is planned from before going on. A given link that the epic doesn't have yet is added on Create (step 8). An epic with no Productboard item is planned from its own fields.
 
 Name the session as the reference's **Session title** says: `Plan epic #<id>: <title>` once an epic id is known, otherwise `Plan epic: <title>`.
 
 ## 2. Find related work
 
-**First, an epic already made from the source.** Product managers often create the epic before anyone plans it. Run `search_workitem` with the Productboard item's title (or the brief's subject) and `workItemType: ["Epic"]`, with no area filter, since the epic may sit outside the team's area. Read each hit with `wit_work_item` `get` and `expand: "Relations"`:
+**First, an epic already made from the source,** unless step 1 already has the epic. Product managers often create the epic before anyone plans it. Run `search_workitem` with the Productboard item's title (or the brief's subject) and `workItemType: ["Epic"]`, with no area filter, since the epic may sit outside the team's area. Read each hit with `wit_work_item` `get` and `expand: "Relations"`:
 
-- From Productboard: a `Hyperlink` to the same Productboard item (its comment is usually `Productboard reference`) means this is the epic. Plan into it, as if its id had been given in step 1 (keep its `rev` and `multilineFieldsFormat`), and say so in chat.
+- From Productboard: a `Hyperlink` to the same Productboard item (its comment is usually `Productboard reference`; compare items by id, as step 1 says) means this is the epic. Plan into it, as if its id had been given in step 1 (keep its `rev` and `multilineFieldsFormat`), and say so in chat.
 - From a brief: there's no link to match, so list the epics that look like the same thing and ask which one, if any, to plan into.
 
 Then `search_workitem` with 3 to 6 key terms, area `["BigChange\\Finance\\Midas"]`, types Epic, Feature and User Story. Keep up to 5 that overlap. If another open epic clearly covers the same thing, ask before going on: plan into that epic, plan a new one, or stop.
@@ -40,7 +42,7 @@ Then `search_workitem` with 3 to 6 key terms, area `["BigChange\\Finance\\Midas"
 
 Count what you find, and note which items are locked because work on them has started (step 5 says which): a locked item is never reshaped.
 
-- **Text after the id** (what to add): don't ask. Build on top, and give the findings in chat in one or two lines, with an offer to run `/plan-epic <id>` again on its own to review them.
+- **What to add after the id** (text other than a Productboard link): don't ask. Build on top, and give the findings in chat in one or two lines, with an offer to run `/plan-epic <id>` again on its own to review them.
 - **No features, or only the bugs feature:** don't ask. Plan the epic as usual.
 - **Otherwise**, one AskUserQuestion, header `Existing`, with the counts in the question (for example "This epic has 20 features and 95 children: 14 features have more than one child, and access is a feature of its own. What should this plan do with them?"). Options, the recommended one first with `(Recommended)` on it: **Review and reshape** when the check found rule breaks in items that aren't locked, otherwise **Build on top**.
   - **Review and reshape**: check every existing item against the rules and the code, and plan the epic as it should be, reusing the existing items wherever they fit. Writes to existing items only after a yes.
@@ -157,7 +159,8 @@ Source: <Productboard link, epic link, or "Brief" with its first line>
 - <Field>: <current, in short> → <new>   ← each field written: Description (a placeholder replaced by the
                                            Epic section below, or one section such as Scope changed),
                                            Feature value (only when empty, or the user agrees),
-                                           Iteration (only when it isn't BigChange\Midas)
+                                           Iteration (only when it isn't BigChange\Midas),
+                                           Productboard link (when a given link is missing)
 
 ## Epic                          ← a new epic, or the existing one's proposed description; otherwise just its link
 ### Title
@@ -231,8 +234,9 @@ On **"Create it."** (the band's Create) or a clear yes in chat:
 4. Write in this order, with area `BigChange\Finance\Midas`, iteration `BigChange\Midas`, `Custom.WSJF: 0` on every create (the reference's **Any type** says why) and rich text as the reference's **Creating** rule says. **Link each item as soon as it's created, and put its id in its doc heading (`(#<id>)`) straight away.** A feature or child whose heading already has an id exists, so don't create it (in a reshape, its row in the reshape map says what to do with it).
    1. **The Epic**:
       - **New:** `wit_work_item_write` `create`, `workItemType: "Epic"`, the reference's **Epic fields**, plus its **Product fields** only where the doc gives a value. When the source is a Productboard item, `wit_work_item_link_write` `link` with `updates: [{ id: <epic id>, type: "hyperlink", url: <the Productboard link>, comment: "Productboard reference" }]`.
-      - **Existing, with a What changes section:** `wit_work_item_write` `update` with exactly the fields that section lists (a changed Scope means sending the whole Description with that section changed), starting with `{ op: "test", path: "/rev", value: <rev from the read in item 3> }` and keeping each field's format (`multilineFieldsFormat`). Add the Productboard hyperlink the same way only if it's missing.
-      - **Existing, otherwise:** leave it as it is.
+      - **Existing, with a What changes section:** `wit_work_item_write` `update` with exactly the fields that section lists (a changed Scope means sending the whole Description with that section changed), starting with `{ op: "test", path: "/rev", value: <rev from the read in item 3> }` and keeping each field's format (`multilineFieldsFormat`). A Productboard link is a relation, not a field, so it's left out of this update.
+      - **Existing, otherwise:** leave its fields as they are.
+      - **Existing, either way:** when the plan's Productboard item isn't linked yet, add the hyperlink as for a new epic. Never remove or replace a Productboard link the epic already has.
    2. **Each Feature, in feature map order**: `create` with `workItemType: "Feature"`, its title, description, acceptance criteria and tags, then `link` it to the epic (`type: "parent"`). If it has a setup Enabler, create that next from the Enabler template, with the feature's tags and `Custom.AITicketCreation: Yes`, and `link` it to the feature, so its id exists before any story names it.
    3. **Each story, once every feature exists**: replace every `(#n in this plan)` with the real feature id and every setup Enabler with its id, then `create` it as a User Story (or the Enabler that is the feature's only child) from its template, with the feature's tags and `Custom.AITicketCreation: Yes`. `link` it to its feature (`type: "parent"`) before the next one.
    4. **Existing items, in a reshape**, in three passes: every Rewrite, then every Move under, then every Merge into and Remove, so folded-in criteria and moved children are saved before any item goes. Mark each row's **Done** in the doc as soon as it's written. **Revs:** this run's own writes change revs too (linking a new story to a reused feature, or moving a child away from its old feature, changes that feature's rev), so item 3 is the check for other people's changes, and each `/rev` test below uses the rev from a `get` of that item made just before the write.
