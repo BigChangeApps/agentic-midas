@@ -53,16 +53,24 @@ Count what you find, and note which items are locked because work on them has st
 
 Before slicing, find which repos the epic touches. That decides features the source never mentions: the quote epic needed "Migrate quotes to Job Finance service" and "Syncing quotations to the monolith" because of where the code was going.
 
-Send one Explore agent (medium breadth), so its file reads stay out of this context. Give it the epic's subject and key terms, the repos in the working directories, and the **Services required** tables (in the reference's **Bug triage** section) as the list of repos and what each deploys. Ask it for, per repo the epic touches:
+Send one Explore agent (medium breadth), so its file reads stay out of this context. Give it the epic's subject and key terms, the repos in the working directories, and the **Services required** tables (in the reference's **Bug triage** section) as the list of repos and what each deploys. Product owners often have none of the repos on their laptop. That's fine: for a repo that isn't in the working directories, tell the agent to read it in ADO instead (see **Without local repos** below). Ask it for, per repo the epic touches:
 
 - what users can already do there, and the screens or endpoints it happens in;
 - what this epic would need that doesn't exist yet: a screen, an endpoint, a table, a sync between services, a migration of existing data;
 - who can see and do what: the rights and feature flags that gate each screen or endpoint, and the actions any shared component or session allows (for example one Stripe session that turns on account management for every page that uses it);
 - the area path of the work items behind its recent changes (`git log` on the area, then the PRs' linked items), when the code may belong to another team.
 
-When a repo isn't checked out, `search_code` finds it in ADO. Keep it shallow: which repos and what's new, never designs or file lists. `/feature` works those out when it builds each story.
+Keep it shallow: which repos and what's new, never designs or file lists. `/feature` works those out when it builds each story.
 
-**Check the map before the plan rests on it.** The agent's report is a lead, not evidence. Read the code yourself for every claim a feature, a repo in the feature map or a criterion depends on (a file, a field, what a component allows); an agent's "could" or "probably" needs this most. Leave out what doesn't hold up, and turn what you can't confirm into a **Still needed** question.
+**Without local repos**, the same questions are answered from ADO, with `project: "BigChange"` and the repo names from the **Services required** tables (the monolith is `BigChange`):
+
+- **Find:** `search_code` with the key terms, `repository: [<repo>]` when you know it. It matches keywords on the default branch and returns a few results per call, so search with the names users see (a page title, a right, a field) and then with the names that turns up in code.
+- **Read:** `repo_file` `get_content` with `repositoryId: <repo>` and the path a search returned, to read the whole file. `list_directory` finds the files next to it, such as a page's code-behind or a component's folder.
+- **History:** `repo_search_commits` on the repo and path in place of `git log`, then the pull requests' linked items for the area path.
+
+A finding read this way says so in the doc's **Where it lives** (`read in ADO`), and a "doesn't exist yet" that rests only on a search that found nothing becomes a **Still needed** question, since code search can miss what a local search would find.
+
+**Check the map before the plan rests on it.** The agent's report is a lead, not evidence. Read the code yourself for every claim a feature, a repo in the feature map or a criterion depends on (a file, a field, what a component allows), in the local repo or with `repo_file` when there isn't one; an agent's "could" or "probably" needs this most. Leave out what doesn't hold up, and turn what you can't confirm into a **Still needed** question.
 
 **In a review, the existing items make claims too.** Give the Explore agent the claims the existing features and children make about the code ("reuse the existing permissions from the sales opportunity area", "the list already has a date filter"), and check each one yourself the same way. A claim that doesn't hold is a review finding, with the file that shows it.
 
