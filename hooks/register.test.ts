@@ -264,6 +264,9 @@ test('/plan-epic names an epic from its id or link, a brief by its text, and lea
     const productboard = parseCommand(`/plan-epic ${link}`)!
     expect(productboard.id).toBeUndefined()
     expect(titleFor(productboard)).toBeUndefined()
+
+    // An epic id with its Productboard link still names the epic.
+    expect(parseCommand(`/plan-epic 356002 ${link}`)?.id).toBe(356002)
   }
 })
 
