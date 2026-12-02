@@ -1,10 +1,10 @@
-# Documentation Standards Extractor — Subagent Prompt Template
+# Documentation Standards Extractor — Scanner Brief
 
 Extract coding standards and conventions explicitly documented in project files.
 
 ## Task
 
-Find and parse documentation files, extract explicitly stated standards, return findings as YAML.
+Find and parse documentation files, extract explicitly stated standards, write the findings to the output file as YAML.
 
 ## Documentation Files to Analyze
 
@@ -12,7 +12,7 @@ Find and parse documentation files, extract explicitly stated standards, return 
 2. **CONTRIBUTING.md** — PR requirements, commit conventions, testing requirements, code review standards
 3. **ARCHITECTURE.md** / `docs/architecture/` — Design patterns, architectural decisions
 4. **ADRs** (Architecture Decision Records) — `adr/`, `decisions/`, `docs/decisions/` directories. When `.midas/docs/decisions/` exists the ADRs are already distilled: read the cards instead, take their MUST / MUST NOT constraints (source `adr`, citing the ADR path), skip superseded ones, and mark constraints already written as standards with `already_documented`.
-5. **CLAUDE.md** (root and nested) / `.claude/CLAUDE.md` / `.claude/rules/**` — AI-specific coding instructions and project conventions. Mark findings that come only from these files with `already_documented: <file>`: the orchestrator does not copy them into `.midas/docs`, it links the file.
+5. **CLAUDE.md** (root and nested) / `.claude/CLAUDE.md` / `.claude/rules/**` — AI-specific coding instructions and project conventions. Mark findings that come only from these files with `already_documented: <file>`: discovery does not copy them into `.midas/docs`, it links the file.
 6. **Code of Conduct**, **STYLEGUIDE.md** — If present
 
 ## What to Extract
@@ -27,9 +27,9 @@ Look for explicit standard statements:
 
 **Only extract explicitly stated standards** — do not infer from code examples alone.
 
-## Categorization
+## Groups
 
-Discover existing categories from `.midas/docs/standards/*/`. Baseline categories: `global/`, `frontend/`, `backend/`, `testing/`. Propose new categories if patterns don't fit existing ones.
+Your prompt's `groups:` line lists the groups this project's standards use, each with its title, and any folder of the project's own. Begin each finding's `category` with the id of the group it fits, chosen by what the group's title says it holds, then `/` and the topic as before (`data/migrations`, `cli/output`), whether or not that folder exists yet. A finding that fits no listed group goes to `global` when it holds for all code, or names a new group in one word.
 
 ## Confidence Range
 
@@ -39,7 +39,7 @@ Higher end (90+) when multiple docs agree or when stated as mandatory rules.
 
 ## Output Format
 
-Return YAML:
+Write this YAML to `[output_file]` (the `output_file` your prompt names):
 
 ```yaml
 findings:
@@ -59,7 +59,6 @@ findings:
 
 - Include exact quotes or close paraphrases in evidence
 - Note which file each standard comes from
-- Return empty findings list if no documentation files found
+- Write an empty findings list if no documentation files found
 - Prioritize actionable, clear standards over vague guidance
 - Do not duplicate what config files already enforce — focus on human-written guidelines
-- Do NOT write any files to the project directory. Write your YAML results to: `[output_file]` (the orchestrator replaces this placeholder with an actual temp file path when invoking you).

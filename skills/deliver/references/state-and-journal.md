@@ -83,8 +83,8 @@ One line per event, appended, never rewritten. The retro reads it; so does a tea
 
 2026-11-20T09:12Z  intake    New delivery. Item in Ready, no branch, no PR. Entering Ready.
 2026-11-20T09:20Z  mandate   ASKED  tier medium (Size: 2 repos; Customers). User granted as proposed, route develop, run to Done.
-2026-11-20T09:58Z  build     MANDATE continue  Phase 2 exit gate passed: no scope decisions.
-2026-11-20T10:15Z  build     ASKED  Phase 5 requirement: bounce handling. User: "log only, no retry".
+2026-11-20T09:58Z  build     MANDATE continue  gap-approval: continue-past-analysis (granted 2026-11-20T09:20Z)
+2026-11-20T10:15Z  build     ASKED  specification requirement: bounce handling. User: "log only, no retry".
 2026-11-20T11:40Z  ci        Run 48213 failed: QuoteEmailTests.Sends_pdf (change). Fix round 1.
 2026-11-20T11:52Z  ci        MANDATE fix_ci  Pushed fix 3fa9c1e. Run 48219 green.
 2026-11-20T12:05Z  review    WAIT   Review requested on PR 9142. Run /agentic-midas:deliver 361453 to carry on.

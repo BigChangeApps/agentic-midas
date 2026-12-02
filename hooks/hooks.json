@@ -1,1 +1,23 @@
-{ "modules": ["./register.tsx"] }
+{
+  "description": "agentic-midas hooks: the Azure DevOps and /feature guards (register.tsx), the workflow engine's run display (display.mjs), and the post-compaction workflow reminder",
+  "modules": [
+    "./register.tsx"
+  ],
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/post-compact-reminder.mjs"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

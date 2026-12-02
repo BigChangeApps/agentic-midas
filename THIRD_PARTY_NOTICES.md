@@ -6,64 +6,39 @@ Parts of this plugin are adapted from [maister](https://github.com/SkillPanel/ma
 
 > Copyright (c) 2025-2026 Marek Kaluzny (SkillPanel.com) and Maister contributors
 
-Ported from upstream commit `a1f05e0aa5fd2333cd3d5081491a0153f7202db3` (`plugins/maister/`, version 2.2.6). Changes made here:
+Vendored from upstream tag `v3.0.0`, commit `e4c2cbec3ddad267472832df1af489ad90c0b123` (`plugins/maister/`, version 3.0.0). Releases up to agentic-midas 0.18.0 were ported from version 2.2.6 (commit `a1f05e0aa5fd2333cd3d5081491a0153f7202db3`). Changes made here:
 
 - `.maister/` paths became `.midas/`, and `maister:` skill and agent names became `agentic-midas:`.
-- `development` became `develop`, with Azure DevOps work item input, Midas branch, commit and PR conventions, and a fallback to the repo's `CLAUDE.md` and `.claude/rules/**` when `.midas/docs/INDEX.md` is absent.
-- Agents renamed to avoid clashes with `/feature`: `code-reviewer` → `dev-code-reviewer`, `spec-auditor` → `spec-file-auditor`.
-- .NET detection in `test-suite-runner` and `production-readiness-checker`.
-- The bash hooks were rewritten in `hooks/develop.tsx`.
-- `init`, `standards-discover` and `docs-manager`: an `--area` focus for large repos; PR review comments read from Azure DevOps (`az devops invoke … pullRequestThreads`) instead of `gh`; .NET, WebForms and Azure Pipelines detection; no bundled baseline standards; `CLAUDE.md` is never rewritten, only a pointer appended after a yes; vision and roadmap docs dropped. PR comments are collected by `skills/standards-discover/scripts/collect-pr-comments.sh` and mined in batches (`references/pr-batch-miner-prompt.md`, new), which also yields review lessons. `skills/adr-distill/` is new, not from maister.
+- The `development` skill became `develop`: a Midas pre-flight (Azure DevOps work item input with its parent, siblings and comments, the repos in scope, the home's task folder, `/deliver`'s mandate and `--allow`'s supervisor) before it hands the run to the workflow engine.
+- The workflow engine reads git, the project profile and the design context from the clone of a home run's first repo (`skills/workflow-engine/scripts/lib/midas-code-root.mjs`, new), and `run-context` lists each repo's standards (the home's standards cascade, its `CLAUDE.md` and `.claude/rules/**`). `reference/midas-develop.md` (new) holds the rules the development workflow's steps point at: per-repo bases and reviews, the task branch, the decision log and card, commits and draft pull requests on Azure DevOps instead of `gh`, the delivery mandate and the supervisor.
+- Agents keep a fallback to the repo's `CLAUDE.md` and `.claude/rules/**` when `.midas/docs/INDEX.md` is absent; `spec-auditor` became `spec-file-auditor` to avoid a clash with `/feature`'s; .NET detection in `test-suite-runner`.
+- `init`, `standards-discover`, `standards-update` and `docs-manager`: an `--area` focus for large repos; PR review comments read from Azure DevOps (`az devops invoke … pullRequestThreads`) instead of `gh`; .NET, WebForms and Azure Pipelines detection; no bundled baseline standards; `CLAUDE.md` is never rewritten, only a pointer appended after a yes; vision and roadmap docs dropped. PR comments are collected by `skills/standards-discover/scripts/collect-pr-comments.sh` and mined in batches (`references/pr-batch-miner-prompt.md`), which also yields review lessons.
+- `update-branch` works from the clone of the repo it updates, and moves a home run's base in its first repo.
+- The run display (`hooks/display.mjs`) is registered by `hooks/register.tsx`, since Claude Code takes one hooks module per plugin; its types are merged into `types/index.d.ts`. The 2.x refusal names agentic-midas 0.18.0 as the release to finish an older task on. The other upstream hooks (skill reminder, destructive-command guard, edition check) are not shipped: `hooks/develop.tsx` and `hooks/feature.tsx` cover them.
+- Not vendored: the research, performance, migration and product-design workflows.
+- `quick-bugfix`: Azure DevOps Bug input, Midas branch and commit conventions, the `CLAUDE.md` standards fallback, a choice for code with no test harness, and its analysis handed to `/develop` as a context pack.
 
 Files adapted from maister:
 
-- `agents/ascii-mockup-generator.md
-agents/code-quality-pragmatist.md
-agents/codebase-analysis-reporter.md
-agents/dev-code-reviewer.md
-agents/docs-operator.md
-agents/e2e-test-verifier.md
-agents/gap-analyzer.md
-agents/implementation-completeness-checker.md
-agents/implementation-planner.md
-agents/production-readiness-checker.md
-agents/project-analyzer.md
-agents/reality-assessor.md
-agents/spec-file-auditor.md
-agents/specification-creator.md
-agents/task-group-implementer.md
-agents/test-suite-runner.md
-agents/user-docs-generator.md
-skills/codebase-analyzer/references/code-analysis.md
-skills/codebase-analyzer/references/combined.md
-skills/codebase-analyzer/references/context-discovery.md
-skills/codebase-analyzer/references/file-discovery.md
-skills/codebase-analyzer/references/migration-target.md
-skills/codebase-analyzer/references/pattern-mining.md
-skills/codebase-analyzer/SKILL.md
-skills/develop/SKILL.md
-skills/docs-manager/SKILL.md
-skills/docs-manager/references/claude-md-template.md
-skills/docs-manager/references/index-md-template.md
-skills/implementation-plan-executor/SKILL.md
-skills/implementation-verifier/SKILL.md
-skills/init/SKILL.md
-skills/init/references/architecture-template.md
-skills/init/references/tech-stack-template.md
-skills/mockup-studio/references/design-resource-discovery.md
-skills/mockup-studio/references/visual-companion.md
-skills/mockup-studio/server/index.mjs
-skills/mockup-studio/server/template.html
-skills/mockup-studio/SKILL.md
-skills/orchestrator-framework/assets/dashboard.html
-skills/orchestrator-framework/references/html-report-style.md
-skills/orchestrator-framework/references/orchestrator-patterns.md
-skills/orchestrator-framework/SKILL.md
-skills/standards-discover/SKILL.md
-skills/standards-discover/references/aggregation-strategy.md
-skills/standards-discover/references/code-pattern-prompt.md
-skills/standards-discover/references/config-analyzer-prompt.md
-skills/standards-discover/references/docs-extractor-prompt.md
-skills/standards-discover/references/external-analyzer-prompt.md
-skills/standards-update/SKILL.md`
-- `skills/quick-bugfix/SKILL.md` (Azure DevOps Bug input, Midas branch and commit conventions, the `CLAUDE.md` standards fallback, and a choice for code with no test harness)
+- `agents/` — `ascii-mockup-generator`, `code-risk-review`, `codebase-analysis-reporter`, `docs-operator`, `e2e-test-verifier`, `explainer-writer`, `gap-analyzer`, `grounding-pack-builder`, `html-companion-writer`, `implementation-planner`, `implementation-runner`, `information-gatherer`, `project-analyzer`, `question-reader`, `simplicity-review`, `spec-conformance-review`, `spec-file-auditor`, `specification-creator`, `standards-scanner`, `task-classifier`, `task-group-implementer`, `test-suite-runner`, `user-docs-generator`, `verification-runner`
+- `hooks/display.mjs`, `hooks/post-compact-reminder.mjs`
+- `lib/`
+- `skills/codebase-analyzer/`
+- `skills/develop/SKILL.md` (upstream `skills/development/`)
+- `skills/docs-manager/`
+- `skills/implementation-plan-executor/`
+- `skills/implementation-verifier/`
+- `skills/init/`
+- `skills/mockup-studio/`
+- `skills/orchestrator-framework/`
+- `skills/quick-bugfix/`
+- `skills/quick-design/`
+- `skills/quick-dev/`
+- `skills/quick-plan/`
+- `skills/run/`
+- `skills/standards-discover/` (not `references/pr-batch-miner-prompt.md` or `scripts/collect-pr-comments.sh`)
+- `skills/standards-update/`
+- `skills/update-branch/`
+- `skills/workflow-author/`
+- `skills/workflow-engine/` (not `scripts/lib/midas-code-root.mjs` or its test)
+- `types/index.d.ts` (the `Display*` types)

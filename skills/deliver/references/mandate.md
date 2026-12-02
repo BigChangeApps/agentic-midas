@@ -29,7 +29,7 @@ When a later stage finds a signal the sizing missed (a build that turns out to n
 
 | `may` key | What the run does without asking | low | medium | high |
 |---|---|---|---|---|
-| `continue` | pass a phase-exit gate that reviews nothing new and only asks "continue to the next phase?" (never the spec, the plan or the mockups) | yes | yes | yes |
+| `continue` | pass a phase-exit checkpoint that reviews nothing new and only asks "continue?" (never the spec, the plan or the mockups); `/develop` maps each key to its checkpoints in `reference/midas-develop.md` § *Delivery mandate* | yes | yes | yes |
 | `verification_options` | run every standard verification, and E2E and user docs as the task's characteristics derive them | yes | yes | yes |
 | `branch_name` | take the recommended branch name | yes | yes | yes |
 | `auto_fix` | apply the fixable verification findings and re-verify, at most 2 rounds | yes | yes | no |

@@ -3,6 +3,8 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Draft } from '../types'
 import { registerDevelop, taskSection } from './develop'
+// The vendored workflow engine's run display (maister 3.0): Claude Code takes one hooks module per plugin, so this one registers it.
+import { register as registerDisplay, startDisplay } from './display.mjs'
 import { FEATURE_TOOL_SPEC, featureSection, registerFeature, resumeFeature } from './feature'
 
 // This plugin's server, and a user-scope one under the same name.
@@ -190,6 +192,7 @@ function say($: EngineInterface, text: string) {
 export const register: Register = on => {
   registerFeature(on)
   registerDevelop(on)
+  registerDisplay(on)
 
   // Keeps a running workflow in view after compaction drops the skill's instructions. The engine takes one unmatched hook.
   on('prompt.compose', async ($, e, next) => {
@@ -241,7 +244,9 @@ export const register: Register = on => {
     } catch {}
     await resumeFeature($)
 
-    return next(e)
+    const started = await next(e)
+    await startDisplay($).catch(() => {})
+    return started
   })
 
   on('tool.call', { tool: DRAFT_TOOL }, async ($, e) => {

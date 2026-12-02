@@ -1,22 +1,23 @@
-# Code Pattern Analyzer — Subagent Prompt Template
+# Code Pattern Analyzer — Scanner Brief
 
 Analyze source code patterns to discover coding conventions and standards used in the project.
 
 ## Task
 
-Sample code files, detect consistent patterns in naming/imports/structure, return findings as YAML.
+Sample code files, detect consistent patterns in naming/imports/structure, write the findings to the output file as YAML.
 
 ## Sampling Strategy
 
 For performance, sample rather than exhaustive analysis:
 
-- **Frontend files**: Sample up to 50 files (`*.ts`, `*.tsx`, `*.js`, `*.jsx`, `*.vue`, `*.aspx`, `*.ascx`, `*.cshtml`, `*.master`)
-- **Backend files**: Sample up to 50 files (`*.cs`, `*.vb`, `*.py`, `*.java`, `*.go`, `*.rs`)
-- **Test files**: Sample up to 30 files (`*Tests.cs`, `*Test.cs`, files in `*.Tests`/`*.IntegrationTests` projects, `*.test.*`, `*.spec.*`)
+- **With a `files:` line**: sample up to 50 of the files it names
+- **Otherwise**, sample as follows:
+  - **Frontend files**: Sample up to 50 files (`*.ts`, `*.tsx`, `*.js`, `*.jsx`, `*.vue`, `*.svelte`, `*.aspx`, `*.ascx`, `*.cshtml`, `*.master`)
+  - **Backend files**: Sample up to 50 files (`*.cs`, `*.vb`, `*.py`, `*.rb`, `*.java`, `*.go`, `*.rs`)
+  - **Test files**: Sample up to 30 files (`*Tests.cs`, `*Test.cs`, files in `*.Tests`/`*.IntegrationTests` projects, `*.test.*`, `*.spec.*`, `*_test.*`)
+  - **Also, wherever the repository has them**, up to 20 each of command entry modules, migrations and `*.sql`, `ios/` and `android/` sources, job and DAG modules, and `*.tf` and manifest files
 
-**Area**: `[area]`. When set, sample only inside those paths (and the test projects that cover them).
-
-Use Glob to find files, then Read a representative sample from different directories.
+**Area**: `[area]` (your prompt's `area:` line; none means the whole repo). When set, sample only inside those paths and the test projects that cover them — a `files:` line is narrowed to the area too.
 
 ## Patterns to Detect
 
@@ -27,8 +28,9 @@ Use Glob to find files, then Read a representative sample from different directo
 5. **API Patterns** (backend): Endpoint naming, resource naming (plural/singular), versioning
 6. **Function Style**: Arrow functions vs declarations, async/await vs promises
 7. **Type Patterns**: TypeScript strictness, type vs interface usage, generics patterns
-8. **.NET patterns**: namespace style (file-scoped), `using` placement, DI and constructor style, async naming and `CancellationToken` flow, MediatR/CQRS layout, EF Core usage, logging, test libraries (xUnit, Shouldly, NSubstitute, Bogus) and test naming
-9. **WebForms/jQuery patterns** (legacy UI): page-script layout, resource strings (`Resources.Lang.*`) instead of literals, AJAX/web method calls, how show/hide state is toggled
+8. Command output (cli): stdout against stderr, exit codes; migrations (data): one change per file, naming
+9. **.NET patterns**: namespace style (file-scoped), `using` placement, DI and constructor style, async naming and `CancellationToken` flow, MediatR/CQRS layout, EF Core usage, logging, test libraries (xUnit, Shouldly, NSubstitute, Bogus) and test naming
+10. **WebForms/jQuery patterns** (legacy UI): page-script layout, resource strings (`Resources.Lang.*`) instead of literals, AJAX/web method calls, how show/hide state is toggled
 
 ## Consistency Threshold
 
@@ -36,9 +38,11 @@ Only report patterns with **>= 60% consistency** across sampled files.
 
 Calculate: `(files following pattern / total files sampled) * 100`
 
-## Categorization
+## Groups
 
-Discover existing categories from `.midas/docs/standards/*/`. Baseline categories: `global/`, `frontend/`, `backend/`, `testing/`. Propose new categories if patterns don't fit existing ones.
+Your prompt's `groups:` line lists the groups this project's standards use, each with its title, and any folder of the project's own. Begin each finding's `category` with the id of the group it fits, chosen by what the group's title says it holds, then `/` and the topic as before (`data/migrations`, `cli/output`), whether or not that folder exists yet. A finding that fits no listed group goes to `global` when it holds for all code, or names a new group in one word.
+
+With a `files:` line, read only the files it names.
 
 ## Confidence Range
 
@@ -46,7 +50,7 @@ Code pattern findings: **60-88%** confidence. Higher when consistency is >= 90%.
 
 ## Output Format
 
-Return YAML:
+Write this YAML to `[output_file]` (the `output_file` your prompt names):
 
 ```yaml
 findings:
@@ -67,6 +71,5 @@ findings:
 - Sample files randomly across directories for representative results
 - Report file counts in evidence (e.g., "247 of 250 .tsx files use PascalCase")
 - Only report patterns with >= 60% consistency
-- Return empty findings list if no clear patterns emerge
+- Write an empty findings list if no clear patterns emerge
 - Focus on actionable, consistent patterns — not one-off occurrences
-- Do NOT write any files to the project directory. Write your YAML results to: `[output_file]` (the orchestrator replaces this placeholder with an actual temp file path when invoking you).

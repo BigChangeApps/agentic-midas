@@ -14,8 +14,9 @@ Group findings by `category + standard_name`. When multiple findings match:
 Calculate final confidence using these factors:
 
 ### Source Count (max 45 points)
-- Each unique source: +15 points (config, code-patterns, documentation, pr-reviews, ci-config, pre-commit)
+- The first source: +25 points; each further unique source: +10 (config, code-patterns, documentation, pr-reviews, ci-config, pre-commit)
 - Cap at 45 points (3+ sources)
+- Why the first source weighs most: a small repository often has one source for a convention — its code. A pattern the code follows consistently, with several examples, scores 60–70 from that source alone and is offered for review; an inconsistent one stays below the threshold. Reaching High still takes a second source or an explicit config rule.
 
 ### Consistency (max 20 points)
 - >= 90% consistency across sampled files: +20
@@ -38,7 +39,7 @@ Calculate final confidence using these factors:
 
 ## PR Patterns Across Batches
 
-Each PR batch reports its patterns with their PR ids. Before scoring, merge the patterns of all batches on `category + standard_name` (and close paraphrases): the PR count is the size of the **union** of their PR ids. Then apply the PR thresholds (5+ PRs → 70-80, 3-4 → 60-70, 2 → 50-59). A pattern seen in one PR only is not a standard: move it to the lessons.
+Each PR batch reports its patterns as findings with their PR ids (`prs`). Before scoring, merge the patterns of all batches on `category + standard_name` (and close paraphrases): the PR count is the size of the **union** of their PR ids, and it replaces each batch's own confidence. Then apply the PR thresholds (5+ PRs → 70-80, 3-4 → 60-70, 2 → 50-59). A pattern seen in one PR only is not a standard: move it to the lessons.
 
 ## ADR Constraints
 
@@ -52,16 +53,19 @@ Lessons are not scored. Merge them across batches when they state the same rule 
 
 A finding whose only source is `CLAUDE.md`, `.claude/rules/**` or a decision card (`already_documented`) is not written to `.midas/docs/standards/`: INDEX.md links the file instead. When other sources add to it (PR threads applying it, a detail it lacks), write only the addition and cite the file.
 
+A standard this repo inherits from the home repo (`midas-standards.mjs`, any `layer` other than `repo`) is existing guidance too: a finding it already covers is dropped, or keeps only what this repo adds, written as an addition, never a copy.
+
 ## Conflict Detection
 
 Flag conflicts when two findings for the same aspect give contradictory guidance:
 
-- Same tool, different settings (e.g., ESLint vs Prettier disagreeing on semicolons)
+- Same rule, different settings (e.g., the root `tsconfig.json` turns `strict` on and a package's own config turns it off)
 - Documentation says one thing, config enforces another
 - Code patterns don't match documented standards
 - PR reviewers ask for something the code mostly doesn't do (often a newer convention: say so)
+- A finding says the opposite of a rule already written — in this repo's `.midas/docs/standards/` or in a standard it inherits from the home repo — even when no second finding disagrees with it
 
-Present each conflict to user with both sides and evidence.
+Present each conflict to user with both sides and evidence; a conflict with a written rule asks which rule holds, and one with an inherited rule names its file and layer (`SKILL.md` § Phase 7).
 
 ## Confidence Categories
 

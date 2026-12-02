@@ -152,10 +152,8 @@ function positional(args) {
   return args.find((arg, i) => !arg.startsWith('--') && !VALUE_FLAGS.includes(args[i - 1]))
 }
 
-function locate(home, args) {
-  const query = positional(args)
-  if (!query) throw new Error(USAGE)
-
+// The map entry a query names, with its clones next to the home (or under `args`' --root), the one in the map's folder first.
+export function locateRepo(home, query, args = []) {
   const repos = readRepoMap(home)
   const repo = findRepo(repos, query)
   if (!repo) throw new RepoMapError(`${query} is not in ${MAP_FILE}. It has: ${repos.map(r => r.name).join(', ')}.`)
@@ -163,9 +161,19 @@ function locate(home, args) {
   const { found } = checkClones([repo], localClones(home, args))
   const dirs = found[0]?.dirs ?? []
   const inMapFolder = dir => (basename(dir).toLowerCase() === repo.folder.toLowerCase() ? 0 : 1)
-  const ordered = [...dirs].sort((a, b) => inMapFolder(a) - inMapFolder(b) || a.localeCompare(b))
+  return { ...repo, dirs: [...dirs].sort((a, b) => inMapFolder(a) - inMapFolder(b) || a.localeCompare(b)) }
+}
 
-  process.stdout.write(`${JSON.stringify({ ...repo, dirs: ordered }, null, 2)}\n`)
+// The clones next to the home whose origin is `remote`: how a repo the map lacks is found.
+export function clonesWithRemote(home, remote) {
+  return localClones(home, []).filter(c => c.remote && remoteKey(c.remote) === remoteKey(remote)).map(c => c.dir)
+}
+
+function locate(home, args) {
+  const query = positional(args)
+  if (!query) throw new Error(USAGE)
+
+  process.stdout.write(`${JSON.stringify(locateRepo(home, query, args), null, 2)}\n`)
   return 0
 }
 

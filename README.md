@@ -52,23 +52,24 @@ Claude Code plugin for the Midas team's Azure DevOps workflow.
 
   Only the band's buttons pass the gates; Claude can't pass them itself. While a feature is in progress, the mod also adds a short reminder of it (item, phase, gates) to every system prompt, so Claude picks the workflow back up after context compaction.
 
-- **`/agentic-midas:develop <id, link or description>`**: a file-based development workflow adapted from [maister](https://github.com/SkillPanel/maister), for bugs, enhancements and features of any work item type. Up to 14 phases, each ending with a question to you:
-  1. codebase analysis and up to 5 clarifying questions;
-  2. gap analysis, which detects what the task involves (a reproducible defect, existing code, new entities, data, UI) and settles open decisions with you;
-  3. TDD red for a bug: a failing test first;
-  4. UI mockups, when the task is UI-heavy (HTML preview, or ASCII without Node);
-  5. requirements and the spec;
-  6. a spec audit by `spec-file-auditor`;
-  7. the implementation plan;
+- **`/agentic-midas:develop <id, link or description>`**: a development workflow vendored from [maister](https://github.com/SkillPanel/maister) 3.0, for bugs, enhancements, features and refactors of any work item type. It loads the item with its parent, siblings and comments, settles the repos in scope and the task folder, then hands the run to maister's workflow engine, which freezes the workflow's graph and runs it step by step, with a checkpoint after each phase:
+  1. intake: the work item, research, design and architecture context it was given;
+  2. codebase analysis and clarifying questions;
+  3. gap analysis, which detects whether the task fixes a reproducible defect and needs mockups, and settles open decisions with you;
+  4. a failing test first, for a reproducible bug (the task branch is created before the first code edit);
+  5. UI mockups, when the task needs them;
+  6. the specification, always audited by `spec-file-auditor` before you approve it (with a decision log when it settles an architectural choice);
+  7. the implementation plan (`--publish` makes approving it also grant the push and the draft PRs);
   8. implementation in parallel waves of task groups, with a work log;
-  9. TDD green;
-  10. which reviews to run;
-  11. verification: the full test suite (`dotnet test` on the solution), completeness, code review, pragmatism, production readiness and a reality check, then a fix loop where you pick the fixes;
-  12. E2E tests through Playwright (UI-heavy or `--e2e`);
-  13. user docs (`--user-docs`);
-  14. finalize: commit, push and a draft PR linked to the item, each only after you say yes.
+  9. the test passing, for a bug;
+  10. verification: the test suite and the project's checks, then three reviews (spec conformance, code risk, simplicity), with a fix loop where you pick the fixes;
+  11. browser checks through Playwright, decided at the verification checkpoint;
+  12. user docs (`--user-docs`);
+  13. finalize: the change explainer, a decision card when there is a decision log, standard candidates for `/standards-update`, then commit, push and a draft PR per repo linked to the item, each after your yes.
 
-  Every artifact stays in a folder per task, `.midas/tasks/development/YYYY-MM-DD-<id>-<slug>/`: `analysis/`, `implementation/` (spec, plan, work log), `verification/`, `orchestrator-state.yml`, plus HTML companions and a live dashboard that opens in the browser. Re-run with the folder (`--from=PHASE` to jump) to resume. It reads standards from `.midas/docs/INDEX.md`, or else from the repo's `CLAUDE.md` and `.claude/rules/`.
+  Every artifact stays in a folder per task, `.midas/tasks/development/YYYY-MM-DD-<id>-<slug>/` (the home's in home mode): `analysis/`, `implementation/` (spec, plan, work log), `verification/`, `orchestrator-state.yml` written only through the engine, plus HTML explainers and a live dashboard. A band above the prompt shows the run's phase and next checkpoint. Re-run with the folder to resume. In a home, the engine measures the change in the clone of the task's first repo; other repos are reviewed from their own diff. Each step's agents get every repo's standards (the home's cascade, `.midas/docs/INDEX.md`, or else `CLAUDE.md` and `.claude/rules/`). It needs Node 20.
+
+  **Upgrading from 0.18 or earlier:** a task folder started there has no frozen graph, and this version refuses to resume it; finish it on 0.18.0 or start it again (`--context=<old folder>` reads its files as background). New commands from maister 3.0: `/agentic-midas:update-branch` (merge the base into a task branch and move the run's base), `/agentic-midas:quick-design`, `/agentic-midas:quick-plan` and `/agentic-midas:quick-dev`, and `/agentic-midas:run` with `/agentic-midas:workflow-author` for a project's own workflows.
 
   **`--allow`** hands every gate to a supervisor: the `gate-supervisor` agent decides each one in your place, in a fresh context, within the work item. It takes the recommended option unless the evidence says otherwise, picks the conservative reading of unclear requirements, and fixes every critical and high finding. Every decision goes into `supervisor-decisions.md` in the task folder, and the run ends with a report: the low-confidence decisions and assumptions first, then the commits and draft PRs per repo. It never merges, force-pushes, discards work or touches a test to make it pass, and it opens PRs only as drafts. It stops with a report instead of guessing, for example on a dirty tree, failing verification or an open critical finding. Azure DevOps permission prompts still come to you. `/start` offers it right after `/develop`.
 
@@ -108,7 +109,7 @@ Docs need the Claude Docs connector on your claude.ai account. Drafts and specs 
 ## Prerequisites
 
 - A current Claude Code (CLI or desktop app). Older builds reject the hooks module.
-- Node with `npx` on PATH.
+- Node 20 or newer, with `npx` on PATH.
 - `az login` done. The MCP server uses your az CLI sign-in.
 
 ## Install
@@ -176,6 +177,7 @@ Everyone on the team can change this plugin: fix a template, sharpen a skill, or
   marketplace.json    makes this repo installable as a marketplace
 .mcp.json             Azure DevOps and Playwright MCP servers (pinned versions)
 reference/
+  midas-develop.md    the Midas rules /develop's workflow steps point at: repos, branch, decision card, commit and draft PRs, mandate, supervisor
   work-items.md       team defaults, the board lifecycle, doc layout, templates, ADO field map, branches/commits/PRs; shared by the skills
   pull-requests.md    finding and reading a pull request, comment rules, posting threads, replies and votes; shared by the review skills
   uk-finance.md       HMRC and gov.uk sources for UK finance questions; used by /triage-bug
@@ -188,7 +190,7 @@ skills/
   deliver/            /agentic-midas:deliver, one item from the board to Done; references/mandate.md (tiers, what a run may decide alone), references/state-and-journal.md
   test-cases/SKILL.md
   run-tests/SKILL.md     /agentic-midas:run-tests, run an item's test cases in Chrome and record the results through the ADO runner
-  develop/SKILL.md    /agentic-midas:develop, the 14-phase orchestrator (from maister)
+  develop/SKILL.md    /agentic-midas:develop: the Midas pre-flight, then the workflow engine's development workflow (from maister)
   quick-bugfix/SKILL.md  /agentic-midas:quick-bugfix, a TDD bug fix in plan mode (from maister)
   triage-bug/SKILL.md    /agentic-midas:triage-bug, is it really a bug: verdict, fields, Support comment, hand-off to a fix
   review-code/SKILL.md   /agentic-midas:review-code, review a teammate's pull request
@@ -204,17 +206,20 @@ skills/
   docs-manager/       internal: .midas/docs/ files and INDEX.md (from maister)
   mockup-studio/      UI mockups for /develop, also runnable on its own (from maister)
   orchestrator-framework/        shared rules for orchestrators: gates, state, resume, dashboard (from maister)
-  codebase-analyzer/             Phase 1 (from maister)
-  implementation-plan-executor/  Phase 8, parallel waves (from maister)
-  implementation-verifier/       Phase 11, the review agents (from maister)
+  workflow-engine/               maister 3.0's engine: workflows/development.yml and .md, scripts/workflow.mjs and its verbs (from maister; scripts/lib/midas-code-root.mjs is new)
+  update-branch/, quick-design/, quick-plan/, quick-dev/, run/, workflow-author/   (from maister)
+  codebase-analyzer/             codebase analysis (from maister)
+  implementation-plan-executor/  implementation in parallel waves (from maister)
+  implementation-verifier/       verification and its reviews (from maister)
 agents/
   spec-auditor.md     fresh-context spec audit, before Approve spec
   feature-reviewer.md fresh-context code review, before Commit & PR
   gate-supervisor.md  decides one /develop gate in the user's place under --allow
-  *.md                the rest serve /develop and /init (from maister); dev-code-reviewer and spec-file-auditor are renamed there
+  *.md                the rest serve /develop and /init (from maister); spec-file-auditor is renamed there
 hooks/
-  hooks.json          points Claude Code at register.tsx
-  register.tsx        entry: ADO permission guard, draft_work_item tool, draft band, session titles, the one prompt.compose hook
+  hooks.json          points Claude Code at register.tsx, and runs post-compact-reminder.mjs after a compaction
+  register.tsx        entry: ADO permission guard, draft_work_item tool, draft band, session titles, the one prompt.compose hook; registers display.mjs
+  display.mjs         the workflow engine's run display: start card, phase band, checkpoint panel (from maister)
   feature.tsx         feature_status tool, feature band and pane, feature guards
   develop.tsx         subagent guard, and the reminder of a .midas/tasks workflow in progress
   *.test.ts           tests
@@ -248,7 +253,7 @@ Files marked *from maister* follow upstream's structure on purpose, so later ups
    ```
 
    ```bash
-   node --test skills/standup-rota/rota.test.mjs skills/feature-progress/feature-progress.test.mjs
+   node --test skills/standup-rota/rota.test.mjs skills/feature-progress/feature-progress.test.mjs scripts/*.test.mjs skills/workflow-engine/scripts/lib/midas-code-root.test.mjs
    ```
 
    The type-check needs `.claude-plugin/types/`, which Claude Code writes the first time it loads the plugin. It is gitignored.

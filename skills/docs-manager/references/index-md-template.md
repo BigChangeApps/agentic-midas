@@ -1,70 +1,55 @@
 # INDEX.md Template
 
-Use this structure for `.midas/docs/INDEX.md`. Fill the sections from what is actually in `.midas/docs/` and the repo; do not hardcode file lists. For standards, the description lists the specific practices in the file, not a generic category line.
+The shape Refresh INDEX.md writes `.midas/docs/INDEX.md` in. Sections follow the directory as it is — never a hardcoded file list — and each entry follows the entry rules in `SKILL.md` (Refresh INDEX.md): a heading naming the document and its path, then one or two sentences on what it is for and when to open it. An entry never holds the document's content.
 
 ```markdown
+<!-- Maintained by agentic-midas — edit the source documents, not this file. -->
 # Documentation Index
 
-**Read this first** at the start of any development task, then open the files below that fit the task.
+A map of this project's documentation: one entry per file, saying what it is for and when to open it. Open the files themselves; an entry never holds their content.
 
 **Area**: [paths from .midas/config.yml `area`, or "whole repo"]
 
-## Project Documentation
-
-Located in `.midas/docs/project/`
+## Project documentation
 
 ### Tech Stack (`project/tech-stack.md`)
-[What it covers]
+[What question it answers]. Open when [the situation that needs it].
 
 ### Architecture (`project/architecture.md`)
-[What it covers — if it exists]
+[What question it answers]. Open when [the situation that needs it].
 
----
+## Project documentation: [folder]
 
-## Technical Standards
+### [Title] (`[folder]/[file].md`)
+[What question it answers]. Open when [the situation that needs it].
 
-### [Category] Standards
+## Standards: [folder]
 
-Located in `.midas/docs/standards/[category]/`
+### [Title] (`standards/[folder]/[file].md`)
+[What code or task it governs]. Read in full before: [topic], [topic], [topic].
 
-#### [Topic] (`standards/[category]/[topic].md`)
-[The practices it states, e.g. "assert with Shouldly; build test data with Bogus fakers via RuleFor; name tests Method_ShouldX_WhenY"]
-
-[... every category and file found ...]
-
----
+[... one Standards section per folder under standards/, sub-folders included ...]
 
 ## Decisions
 
-Located in `.midas/docs/decisions/` — one card per decision (from an ADR, or from a shared task folder under `.midas/tasks/` that holds its research and decision log): the decision, the MUST / MUST NOT constraints for code, where it lives, implementation state. `decisions/INDEX.md` groups them by topic.
+### Decisions (`decisions/INDEX.md`)
+[What the decision cards record]. Read in full before: [topic], [topic], [topic].
 
-[One line per topic: the topic and its current decisions, e.g. "sync — JF004 incremental SyncV1 consumers, JF006 outbox two-way sync"]
+## Review lessons
 
----
+### [Module] — review lessons (`knowledge/review-lessons/[module].md`)
+What reviewers had to point out in [module]. Read in full before: [topic], [topic], [topic].
 
-## Review Lessons
+## Existing sources
 
-Located in `.midas/docs/knowledge/review-lessons/` — what reviewers had to point out, by module. Read the module's file before changing it.
-
-#### [Module] (`knowledge/review-lessons/[module].md`)
-[The topics it covers and how many lessons, e.g. "concurrency (4), domain (6), testing (3) — send/edit races, expiry dates, legacy column widths"]
-
----
-
-## Existing Sources
-
-Guidance that lives elsewhere in the repo. It still applies; standards here don't repeat it.
-
-- `CLAUDE.md` — [one line]
-- `.claude/rules/[...]` — [one line each]
-- `adr/` — [what the ADRs cover; omit once the ADRs were rehomed into task folders]
-
----
-
-## Keeping It Current
-
-- `/agentic-midas:standards-update "<convention>"` adds or changes one standard.
-- `/agentic-midas:standards-discover` re-reads config, code, docs and recent PR reviews, and adds review lessons.
-- `/agentic-midas:adr-distill` refreshes the decision cards after an ADR changes; `/agentic-midas:develop` records new decisions as cards backed by their task folder.
-- Regenerate this index after any change to `.midas/docs/`.
+- `CLAUDE.md` — [what it covers]
+- `.claude/rules/[...]` — [what each covers]
+- `adr/` — [what the ADRs cover; left out once the ADRs were rehomed into task folders]
 ```
+
+- **Project documentation** sections hold every document outside `standards/`, `decisions/` and `knowledge/review-lessons/`: `project/` and the top-level files under "Project documentation", then one "Project documentation: <folder>" section per other folder. The workflows' intake reads its project documents from these sections.
+- **Standards** sections run one per folder, `standards/backend/storage/` apart from `standards/backend/`.
+- **Decisions** holds the one entry for `decisions/INDEX.md`; the cards themselves have no entry, since that index maps them. Left out when there is no `decisions/` folder.
+- **Review lessons** holds one entry per module file. Left out when there is no `knowledge/review-lessons/` folder.
+- **Existing sources** lists, as bullets and never as entry headings, the repo's guidance outside `.midas/docs/` that still applies; standards here don't repeat it. Left out when there is none.
+- **Header comment, intro and Area line** stay as written; the Area line changes only when `area` in `.midas/config.yml` does. No "how to use" or "how to update" guidance goes in the index: it is imported into every session, and the only thing that updates it is a refresh.

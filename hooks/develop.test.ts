@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 
-import { isOpen, isStateFile, nextTask, subagentVerdict, taskReminderText, taskStatusOf } from './develop'
+import { engineStateOf, isOpen, isStateFile, nextTask, subagentVerdict, taskReminderText, taskStatusOf } from './develop'
 
 const STATE = `orchestrator:
   completed_phases: [1, 2]
@@ -55,8 +55,9 @@ test('the reminder names the state file and the gate rule', async () => {
   const text = taskReminderText('/ws/.midas/tasks/development/t/orchestrator-state.yml')
   expect(text).toContain('/ws/.midas/tasks/development/t/orchestrator-state.yml')
   expect(text).toContain('/agentic-midas:develop')
-  expect(text).toContain('completed_phases')
+  expect(text).toContain('resume-check')
   expect(text).toContain('delivery_context.mandate.may')
+  expect(text).toContain('task.supervisor_mode')
   expect(text).toContain('AskUserQuestion')
 })
 
@@ -64,10 +65,19 @@ test('a delivery is resumed from the evidence, and a waiting one is left alone',
   const text = taskReminderText('/ws/.midas/tasks/delivery/t/orchestrator-state.yml')
   expect(text).toContain('/agentic-midas:deliver')
   expect(text).not.toContain('/agentic-midas:develop')
-  expect(text).not.toContain('first phase not in completed_phases')
+  expect(text).not.toContain('resume-check')
   expect(text).toContain('waiting_for')
   expect(text).toContain('delivery_context.mandate.may')
   expect(text).toContain('AskUserQuestion')
+})
+
+test('an engine call names the run by its absolute --state path', async () => {
+  const engine = '/Users/me/.claude/plugins/cache/m/agentic-midas/0.19.0/skills/workflow-engine/scripts/workflow.mjs'
+  const state = '/ws/home/.midas/tasks/development/2026-12-02-358633-quote-export/orchestrator-state.yml'
+  expect(engineStateOf(`node ${engine} write-state --state=${state} <<< '{}'`)).toBe(state)
+  expect(engineStateOf(`node '/my plugins/skills/workflow-engine/scripts/workflow.mjs' node-brief --state='/my ws/.midas/tasks/development/t/orchestrator-state.yml' --node=intake`)).toBe('/my ws/.midas/tasks/development/t/orchestrator-state.yml')
+  expect(engineStateOf(`node ${engine} write-state --state=.midas/tasks/development/t/orchestrator-state.yml`)).toBeUndefined()
+  expect(engineStateOf(`cat ${state}`)).toBeUndefined()
 })
 
 test('an open delivery keeps the reminder while its builder writes its own state', async () => {

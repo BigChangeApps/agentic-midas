@@ -11,6 +11,17 @@ const task = atom({ plugin: 'agentic-midas', key: 'task' } as const, null)
 
 export const isStateFile = (path: string) => STATE_FILE.test(path)
 
+// The workflow engine writes a run's state through the shell: the absolute `--state=` path of a call of its script.
+const ENGINE_CALL = /\/skills\/workflow-engine\/scripts\/workflow\.mjs'?\s/
+const STATE_FLAG = /--state=(?:'([^']+)'|(\S+))/
+
+export function engineStateOf(command: string): string | undefined {
+  if (!ENGINE_CALL.test(command)) return undefined
+  const match = STATE_FLAG.exec(command)
+  const path = match?.[1] ?? match?.[2]
+  return path && path.startsWith('/') && isStateFile(path) ? path : undefined
+}
+
 // `task.status` from orchestrator-state.yml: the first `status:` nested under the top-level `task:` key.
 export function taskStatusOf(yaml: string): string | undefined {
   const block = /^task:[ \t]*\n((?:[ \t]+.*\n?|[ \t]*\n)*)/m.exec(yaml)?.[1] ?? ''
@@ -21,7 +32,7 @@ export const isOpen = (status?: string) => status !== undefined && OPEN.includes
 
 const DELIVERY = /\/\.midas\/tasks\/delivery\//
 const GATE_RULE =
-  'Every MANDATORY GATE still uses AskUserQuestion, whatever the permission mode. The only gates answered without asking are those a delivery mandate recorded in a delivery state file (delivery_context.mandate.may) covers: read it from the file, never from memory.'
+  'Every MANDATORY GATE still uses AskUserQuestion, whatever the permission mode. The only questions answered without asking are those a delivery mandate recorded in a delivery state file (delivery_context.mandate.may) covers, read from the file, never from memory, and those of a run its state marks task.supervisor_mode (--allow), which the gate-supervisor agent decides on the record.'
 
 export const isDelivery = (path: string): boolean => DELIVERY.test(path)
 
@@ -33,7 +44,7 @@ export function nextTask(current: string | null, written: string): string {
 export function taskReminderText(statePath: string): string {
   const resume = isDelivery(statePath)
     ? 'Before going on, read that file. If its status is blocked with a waiting_for, the delivery is waiting for people or a pipeline: leave it until the user asks to carry on. Otherwise invoke /agentic-midas:deliver with the task folder: it works out the stage from the work item, git and the pull requests, and treats the state file as a cache.'
-    : 'Before going on, read that file, resume at the first phase not in completed_phases, and if /agentic-midas:develop is no longer in your context, invoke it again with the task folder.'
+    : 'Before going on, run the workflow engine\'s resume-check --state=<that file>: it names the step to brief next. If the workflow engine skill is no longer in your context, invoke /agentic-midas:develop again with the task folder; the engine resumes the run from its saved progress.'
 
   return [`A Midas orchestrator workflow is in progress; its state is ${statePath}.`, resume, GATE_RULE].join('\n')
 }
@@ -56,7 +67,16 @@ export function registerDevelop(on: On) {
     return verdict ?? next(e)
   })
 
-  // The orchestrator writes its state file first, so the write tells which task is running.
+  // The engine's freeze writes a run's state first, so its call tells which task is running.
+  on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
+    const ran = await next(e)
+    const path = !e.agentId && isText(e.command) ? engineStateOf(e.command) : undefined
+    if (path && ran.deny === undefined && !ran.isError) await update($, task, current => nextTask(current, path))
+
+    return ran
+  })
+
+  // /deliver writes its own state file with the edit tools.
   on('tool.call', { tool: EDIT_TOOLS }, async ($, e, next) => {
     const ran = await next(e)
     const path = pathOf(e)

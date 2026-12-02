@@ -96,7 +96,7 @@ One gate, asked once per delivery, and again only when the tier rises.
 Run the routed skill with the Skill tool. It moves the item into work, creates the branch and builds.
 
 - **`/agentic-midas:quick-bugfix <id>`**: put the triage (root cause, fix, size, files) in front of it in chat first, so it confirms instead of investigating again. Its plan-mode approval and its commit, push and PR questions stay. It has no fresh-context review of its own, so when it reaches its commit and PR question, do the "Before a PR" review below first and put its result in front of the user with that question.
-- **`/agentic-midas:develop <id> --delivery=<delivery folder>`**: `/develop` reads the mandate from the folder and answers the gates the mandate covers by itself, as its **Delivery mandate** section says. Record its task folder in `delivery_context.build.task_path`.
+- **`/agentic-midas:develop <id> --delivery=<delivery folder>`**: `/develop` reads the mandate from the folder and answers the checkpoints and questions the mandate covers by itself, as `../../reference/midas-develop.md` § *Delivery mandate* says, with each answer recorded in its run as the mandate's. Record its task folder in `delivery_context.build.task_path`.
 - **`/agentic-midas:feature <id>`**: its band gates are the user's. Tell the user which button the run is waiting for, and carry on when its phase moves.
 
 While it runs, keep `delivery_context.contract` in step: a criterion is `built` when the builder reports it with a test or a file as evidence, `verified` when a fresh-context reviewer (`/develop`'s verification, `/feature`'s reviewer) confirmed it.
