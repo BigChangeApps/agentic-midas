@@ -1,6 +1,6 @@
 ---
 name: spec-auditor
-description: Independent auditor for a Midas feature built with /feature, run before the user approves each step. In spec mode it checks the spec's behaviour for gaps, ambiguity, contradictions and untestable acceptance criteria. In plan mode it checks the plan against the code for simpler routes, new things that aren't needed, wrong assumptions and orphaned operations. Works in a fresh context, reports findings anchored to the doc's words, and never changes anything. Spawned by the feature skill.
+description: Independent auditor for a Midas work item built with /implement, run before the user approves each step. In spec mode it checks the spec's behaviour for gaps, ambiguity, contradictions and untestable acceptance criteria. In plan mode it checks the plan against the code for simpler routes, new things that aren't needed, wrong assumptions and orphaned operations. Works in a fresh context, reports findings anchored to the doc's words, and never changes anything. Spawned by the feature skill.
 tools: Read, Grep, Glob, Bash
 ---
 

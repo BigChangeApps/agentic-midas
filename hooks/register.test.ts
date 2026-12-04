@@ -61,7 +61,7 @@ const band = (isWorking: boolean) =>
   ({
     plugin: 'agentic-midas',
     component: 'AbovePrompt',
-    props: { hasSurvey: false, isWorking, maxRows: 4, bodyColumns: 100, scroll: { offset: 0, bodyRows: 4 }, view: {} },
+    props: { hasSurvey: false, isCollapsed: false, isWorking, maxRows: 4, bodyColumns: 100, scroll: { offset: 0, bodyRows: 4 }, view: {} },
   }) as const
 
 test('the band acts on the draft doc and steps aside while Claude works', async ($, on) => {
@@ -193,14 +193,15 @@ test('a test case draft offers Create, then links the suite', async ($, on) => {
 test('commands name the session after their item', async () => {
   expect(parseCommand('/agentic-midas:test-cases AB#361294')).toEqual({ label: 'Test cases', id: 361294, brief: 'AB#361294' })
   expect(parseCommand('/agentic-midas:run-tests 362307')).toEqual({ label: 'Run tests', id: 362307, brief: '362307' })
-  expect(parseCommand('/feature https://dev.azure.com/bigchange/BigChange/_workitems/edit/361294')?.id).toBe(361294)
+  expect(parseCommand('/implement https://dev.azure.com/bigchange/BigChange/_workitems/edit/361294')?.id).toBe(361294)
   expect(parseCommand('/agentic-midas:new-item bug 500 on invoice save')?.id).toBeUndefined()
   expect(parseCommand('Create it.')).toBeNull()
-  expect(parseCommand('/agentic-midas:features 1')).toBeNull()
+  expect(parseCommand('/agentic-midas:implements 1')).toBeNull()
+  expect(parseCommand('/agentic-midas:feature 1')).toBeNull()
 
-  const cmd = parseCommand('/agentic-midas:feature 361294')!
-  expect(titleFor(cmd, 'Display quote activity')).toBe('Feature #361294: Display quote activity')
-  expect(titleFor(cmd)).toBe('Feature #361294')
+  const cmd = parseCommand('/agentic-midas:implement 361294')!
+  expect(titleFor(cmd, 'Display quote activity')).toBe('Implement #361294: Display quote activity')
+  expect(titleFor(cmd)).toBe('Implement #361294')
   expect(titleFor(parseCommand('/agentic-midas:new-item')!)).toBeUndefined()
   expect(titleFor(cmd, 'x'.repeat(200))).toHaveLength(80)
 })

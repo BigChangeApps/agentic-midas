@@ -62,7 +62,7 @@ Send one Explore agent (medium breadth), so its file reads stay out of this cont
 - who can see and do what: the rights and feature flags that gate each screen or endpoint, and the actions any shared component or session allows (for example one Stripe session that turns on account management for every page that uses it);
 - the area path of the work items behind its recent changes (`git log` on the area, then the PRs' linked items), when the code may belong to another team.
 
-Keep it shallow: which repos and what's new, never designs or file lists. `/feature` works those out when it builds each story.
+Keep it shallow: which repos and what's new, never designs or file lists. `/implement` works those out when it builds each story.
 
 **Without local repos**, the same questions are answered from ADO, with `project: "BigChange"` and the repo names from the **Services required** tables (the monolith is `BigChange`):
 
@@ -254,6 +254,6 @@ On **"Create it."** (the band's Create) or a clear yes in chat:
 5. **If a call fails**, stop. Show the error as it came back, read the epic again with `expand: "Relations"` to see what really exists, list that with links, and say nothing else was written. In a reshape, also read the item the failing row was writing, with its relations, and say where it stands (for example, no parent after a move that stopped halfway). Pressing **Create** again carries on from there, because every item that exists has its id in the doc and every reshape row that was written is marked done. Never slice again to resume. In a new session, `/plan-epic <epic id> <the doc's link>` does the same (step 1).
 6. Add a first line to the doc: `Created in [Epic #<id>](<link>)`, or `Reshaped [Epic #<id>](<link>)` after a review, with what was written. Call `draft_work_item` again with the same values plus `createdId: <epic id>` for a new epic, or `id: <epic id>` and `updated: true` for an existing one.
 7. Rename the session `Plan epic #<id>: <title>` (`Review epic #<id>: <title>` after a review).
-8. In chat: a table of what was written (type, id as a link, title, parent, and in a reshape what happened to it: created, rewritten, moved, removed), the build order the predecessor links set, then one line on what comes next: `/refine-item <story id>` to write a story's full criteria when the team picks it up, then `/feature` to build a story (`/develop` for an Enabler), or `/deliver <id>` to take either from the board to Done.
+8. In chat: a table of what was written (type, id as a link, title, parent, and in a reshape what happened to it: created, rewritten, moved, removed), the build order the predecessor links set, then one line on what comes next: `/refine-item <story id>` to write a story's full criteria when the team picks it up, then `/implement` to build a story (`/develop` for an Enabler), or `/deliver <id>` to take either from the board to Done.
 
 **"Cancel, don't create this work item."** (the band's Cancel): write nothing to ADO. Reply `Cancelled — nothing created. The plan doc stays in your claude.ai gallery.`

@@ -10,7 +10,7 @@ Ported from upstream commit `a1f05e0aa5fd2333cd3d5081491a0153f7202db3` (`plugins
 
 - `.maister/` paths became `.midas/`, and `maister:` skill and agent names became `agentic-midas:`.
 - `development` became `develop`, with Azure DevOps work item input, Midas branch, commit and PR conventions, and a fallback to the repo's `CLAUDE.md` and `.claude/rules/**` when `.midas/docs/INDEX.md` is absent.
-- Agents renamed to avoid clashes with `/feature`: `code-reviewer` → `dev-code-reviewer`, `spec-auditor` → `spec-file-auditor`.
+- Agents renamed to avoid clashes with `/implement`: `code-reviewer` → `dev-code-reviewer`, `spec-auditor` → `spec-file-auditor`.
 - .NET detection in `test-suite-runner` and `production-readiness-checker`.
 - The bash hooks were rewritten in `hooks/develop.tsx`.
 - `init`, `standards-discover` and `docs-manager`: an `--area` focus for large repos; PR review comments read from Azure DevOps (`az devops invoke … pullRequestThreads`) instead of `gh`; .NET, WebForms and Azure Pipelines detection; no bundled baseline standards; `CLAUDE.md` is never rewritten, only a pointer appended after a yes; vision and roadmap docs dropped. PR comments are collected by `skills/standards-discover/scripts/collect-pr-comments.sh` and mined in batches (`references/pr-batch-miner-prompt.md`, new), which also yields review lessons. `skills/adr-distill/` is new, not from maister.
