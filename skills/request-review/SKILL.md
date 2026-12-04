@@ -60,7 +60,15 @@ curl -s -X POST https://slack.com/api/chat.postMessage \
 - `missing_scope`: post again without `username`.
 - Any other `ok: false`: report the `error` as it came back (`not_in_channel`: the bot must be invited to the channel) and go on to step 5.
 
-Without `SLACK_TOKEN`, give the approved message as a block ready to paste into the channel.
+Without `SLACK_TOKEN`, give the approved message as a block ready to paste into the channel, with bare URLs. The Slack composer doesn't read `<url|label>`: its autolinker takes `|!<id>` into the link, which then 404s. Paste form:
+
+```
+Hi, can I get a review on this, please? :eyes:
+*PR:* !<id> - <pull request title>
+https://dev.azure.com/bigchange/BigChange/_git/<repo>/pullrequest/<id>
+*Task:* #<item id> - <item title>
+https://dev.azure.com/bigchange/BigChange/_workitems/edit/<item id>
+```
 
 ## 5. Move the work item to Reviewing
 
