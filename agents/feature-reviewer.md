@@ -1,6 +1,6 @@
 ---
 name: feature-reviewer
-description: Independent reviewer for a Midas feature built with /feature. Works in a fresh context and never wrote the code. Checks every acceptance criterion against the real diffs, runs builds and tests, and reviews the changes for correctness, whether it really works end to end, over-engineering, scope and each repo's practices. Spawned by the feature skill.
+description: Independent reviewer for a Midas work item built with /implement. Works in a fresh context and never wrote the code. Checks every acceptance criterion against the real diffs, runs builds and tests, and reviews the changes for correctness, whether it really works end to end, over-engineering, scope and each repo's practices. Spawned by the feature skill.
 tools: Read, Grep, Glob, Bash
 ---
 

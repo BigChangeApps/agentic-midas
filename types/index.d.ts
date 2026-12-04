@@ -14,6 +14,10 @@ export type Draft = {
 
 export type FeaturePhase = 'story' | 'spec' | 'plan' | 'build' | 'review' | 'pr' | 'done'
 
+// The steps the user can leave out when a run starts. `reviewer` is the fresh-context review agent: the Review phase,
+// where the user reviews the diffs before Commit & PR, always stays.
+export type FeatureStep = 'spec' | 'plan' | 'reviewer' | 'summary'
+
 // `session`: the sub-session making the repo's code changes; `path` is the folder it works in.
 export type FeatureRepo = { name: string; path: string; base: string; tests?: 'passed' | 'failed'; session?: string }
 
@@ -24,10 +28,11 @@ export type FeatureDecision = { question: string; choice?: string; why?: string;
 
 export type FeaturePr = { repo: string; url: string }
 
-// Set only by the band's gate buttons, never by Claude. `push` is Commit & PR: the user reviewed the uncommitted changes.
+// Set only by the band's gate buttons, never by Claude. `plan` is the go-ahead to build: Approve plan, or Start build when
+// the plan is left out. `push` is Commit & PR: the user reviewed the uncommitted changes.
 export type FeatureApprovals = { spec?: boolean; plan?: boolean; push?: boolean }
 
-// A feature being developed with /feature, kept between sessions.
+// A work item being built with /implement, kept between sessions.
 export type Feature = {
   id: number
   title: string
@@ -40,6 +45,8 @@ export type Feature = {
   decisions: FeatureDecision[]
   prs: FeaturePr[]
   approvals: FeatureApprovals
+  // Steps the user left out. Leaving one out never passes a gate: code still waits for a band button, commits for Commit & PR.
+  skip?: FeatureStep[]
   // The session that drives it (`$.session.id()`); a resume of that session brings its band back. None while paused.
   owner?: string
 }

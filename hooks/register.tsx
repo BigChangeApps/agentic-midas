@@ -130,7 +130,7 @@ const COMMANDS: Record<string, string> = {
   'refine-item': 'Refine',
   'plan-epic': 'Plan epic',
   'triage-bug': 'Triage',
-  feature: 'Feature',
+  implement: 'Implement',
   'test-cases': 'Test cases',
   'run-tests': 'Run tests',
   develop: 'Develop',
@@ -138,7 +138,7 @@ const COMMANDS: Record<string, string> = {
   deliver: 'Deliver',
   'close-item': 'Close',
 }
-const COMMAND = /^\/(?:agentic-midas:)?(new-item|refine-item|plan-epic|triage-bug|feature|test-cases|run-tests|develop|quick-bugfix|deliver|close-item)(?:\s+([\s\S]*))?$/
+const COMMAND = /^\/(?:agentic-midas:)?(new-item|refine-item|plan-epic|triage-bug|implement|test-cases|run-tests|develop|quick-bugfix|deliver|close-item)(?:\s+([\s\S]*))?$/
 // /develop, /quick-bugfix and /plan-epic also take a description or another link (and /develop and /deliver a task folder), so only an id, a link or a `YYYY-MM-DD-<id>-` folder names an item.
 const FREE_TEXT = new Set(['develop', 'quick-bugfix', 'plan-epic', 'deliver'])
 // A bare link, such as a Productboard one, makes a poor session title; the skill names the session once it has the title.

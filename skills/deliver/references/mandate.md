@@ -34,7 +34,7 @@ When a later stage finds a signal the sizing missed (a build that turns out to n
 | `branch_name` | take the recommended branch name | yes | yes | yes |
 | `auto_fix` | apply the fixable verification findings and re-verify, at most 2 rounds | yes | yes | no |
 | `spec_plan` | approve the spec and the implementation plan when the spec audit raised nothing high | yes | no | no |
-| `commit_pr` | in `/develop`: commit, push and open the **draft** PR once the build meets `/deliver`'s "Before a PR" list (`/quick-bugfix` and `/feature` always ask) | yes | no | no |
+| `commit_pr` | in `/develop`: commit, push and open the **draft** PR once the build meets `/deliver`'s "Before a PR" list (`/quick-bugfix` and `/implement` always ask) | yes | no | no |
 | `fix_ci` | commit and push a fix for a pipeline failure the change caused | yes | yes | no |
 | `watch` | schedule its own checks while waiting for a pipeline or a review | yes | yes | yes |
 
@@ -57,7 +57,7 @@ These are asked every time, whatever the tier:
 - **Re-running a pipeline, rebasing, merging the base in.**
 - **Creating test cases, starting a test run, closing the item, release notes and release fields.**
 - **Triage verdicts and everything triage writes** (`Support:` comments reach customers).
-- **Anything the mod asks or refuses**: the Azure DevOps permission prompt on every change, `/feature`'s band buttons, the git guards.
+- **Anything the mod asks or refuses**: the Azure DevOps permission prompt on every change, `/implement`'s band buttons, the git guards.
 
 And these the run never does, asked or not: complete or merge a PR, approve its own PR, bypass a policy, force-push, delete a branch, edit or skip a test to make it pass. They are the user's to do personally.
 

@@ -55,7 +55,7 @@ delivery_context:
 
   build:
     task_path: null             # /develop's task folder, or null
-    feature_id: null            # /feature's id, or null
+    feature_id: null            # /implement's id, or null
     branch: null
     review: null                # the fresh-context review: findings raised, fixed, skipped
 

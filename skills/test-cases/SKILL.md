@@ -18,7 +18,7 @@ Call `wit_work_item` with `action: "get"`, `project: "BigChange"` and `expand: "
 
 Find out what was really built, because the acceptance criteria often differ from it:
 - Read the merged pull requests' changes in this workspace. Look for the UI flows, the states the feature handles, and anything the code does on purpose that the criteria don't mention.
-- Read `.midas/<id>/` if `/feature` built the item. It holds decisions agreed outside the work item, such as scope added or cut.
+- Read `.midas/<id>/` if `/implement` built the item. It holds decisions agreed outside the work item, such as scope added or cut.
 - Note each criterion that depends on work that isn't built or merged yet, and each event the app can't produce yet. For example, the activity a missing Send button would write.
 
 If the item already has Tested By links, list those test cases. Then ask whether to add to them or replace them.
@@ -36,10 +36,16 @@ Keep the set small and general: one test case for each main thing the feature do
   - the main path of each group of acceptance criteria;
   - the negative or edge cases that matter, such as no change, closed or read-only states, another user, and permissions;
   - one regression check for each area the change touched, if it carries risk.
-- Every step is done and checked through the app or BigWeb, never with SQL queries or database rows. When a test needs data the feature doesn't create, the first step says exactly how to make it in the app (for example, create it in BigWeb and wait for the sync). Leave out a criterion only the database can show, and say in chat that backend tests cover it.
+- Every step is done and checked through the app or BigWeb, never with SQL queries or database rows. Leave out a criterion only the database can show, and say in chat that backend tests cover it.
 - Leave out criteria that can't be tested yet. List them under **Not covered yet**, each with the work item it waits for, rather than as Blocked test cases.
 - Priority 1 for core criteria, 2 for the rest.
 - Step text is plain text: no angle brackets (ADO strips anything that looks like an HTML tag) and no `|` (it separates the action from the expected result).
+
+**Steps a tester can follow.** Write for a tester who has never read the code or the item. Each step must be one they can do with the app open, without working anything out.
+- **Click paths.** An action names where to go and what to click, in order, by the names on screen, with ` › ` between clicks: `In BigWeb, open Finance › Invoices › New invoice, pick any customer and click Save draft`. The first step of each case says where to start: BigWeb or the new screens, and the page. Take the names from the code the pull requests changed: routes, menu and tab entries, button text, translation files. For a name the code doesn't hold, such as a BigWeb menu, look in the app or ask the user. Never invent one.
+- **No magic steps.** Never assume a state the case doesn't create: not `Open an invoice with an unsupported line` or `Given a draft quote with 3 sections`. The case creates it first, click by click, and checks it exists. Or it names data testers already have and how to find it, such as a dev customer account with or without Stripe. A state testers can't produce through the app gets no case: leave it out, and say so in chat.
+- **No generic steps.** Never `Verify the feature works`, `Check the totals are correct` or `Test with different values`. Say what to enter or change, and what the tester should see, and where: `Change line 2's quantity from 1 to 3` expects `Line 2's total and the invoice total go up by twice the unit price`. One step per thing to check; a click path that only gets somewhere stays in one step.
+- **No developer steps.** No API calls, browser dev tools, config files, logs, feature flags set in code, or waiting on a job without saying how long and what shows it finished. A flag the app can turn on is a click path like any other.
 
 Create a Claude Doc named `#<id> Test cases: <title>`, as the reference's Draft doc section says (whole, in one call, then open it), laid out like this:
 
@@ -54,7 +60,8 @@ Priority: 1
 
 | # | Action | Expected result |
 |---|---|---|
-| 1 | <action> | <expected> |
+| 1 | <where to start, then each click › in order> | <what the tester sees, and where> |
+| 2 | <what to enter or change> | <what changes on screen> |
 
 ## 2. <test case title>
 …
