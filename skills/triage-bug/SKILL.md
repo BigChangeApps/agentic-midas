@@ -254,6 +254,8 @@ Merged isn't released, and Closed tells the customer it's fixed, so check all cu
 
    It's released when every stage with `prod` in its name succeeded (for example `Terraform apply prod`). With no such run yet, it goes out with the pipeline's next prod run.
 
+   Some pipelines deploy to production from tag runs, not the base branch. The microfrontends (`BigChange.MFE.Suite`, pipeline 770) deploy `Deploy_PROD` only from `v*-rc` tag runs; their `main` runs reach dev only. When the base branch's runs have no prod stage, read the pipeline YAML's stage conditions to find which runs deploy to production, and list those instead.
+
 **`BigChange` (the monolith)** releases from `Release/<yy.mm.nn>` branches cut from `WebRelease2`. Don't check its pipeline.
 
 1. After `git fetch origin`, find the first release branch with the fix commit. Later branches have it too, so take the lowest version:
