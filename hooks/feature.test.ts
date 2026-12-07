@@ -452,6 +452,9 @@ test('a sub-session sees its feature read-only, under its guards', async ($, on)
   expect(await bash(`git -C ${worktree} commit -m "feat: #7 x"`)).toBe('deny')
   expect(await bash('git stash')).toBe('deny')
   expect(await bash('git status')).toBe('allow')
+  // The MCP way to open a pull request waits for Commit & PR too, not only `az repos pr create`.
+  const prWrite = await $.tool.check({ tool: 'mcp__azure-devops__repo_pull_request_write', input: { action: 'create' } })
+  expect(prWrite.decision).toBe('deny')
   expect(await $.tool.check({ tool: 'Edit', input: { file_path: `${worktree}/a.ts`, old_string: 'a', new_string: 'b' } }).then(r => r.decision)).toBe('allow')
 })
 
