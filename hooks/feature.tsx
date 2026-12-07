@@ -629,8 +629,9 @@ export function registerFeature(on: On) {
     return shipBlocked(f) && GATED.test(command) ? { decision: 'deny', reason: shipReason(f) } : next(e)
   })
 
+  // A sub-session's call too, against the feature it works for.
   on('tool.check', { tool: /azure-devops__repo_pull_request_write$/ }, async ($, e, next) => {
-    const f = await read($, feature)
+    const f = (await read($, feature)) ?? (await parentFeature($))?.f ?? null
 
     return f && shipBlocked(f) ? { decision: 'deny', reason: shipReason(f) } : next(e)
   })

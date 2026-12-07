@@ -4,6 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { Draft } from '../types'
 import { registerDevelop, taskSection } from './develop'
 import { FEATURE_TOOL_SPEC, featureSection, registerFeature, resumeFeature } from './feature'
+import { shellWrite } from './shell'
 
 // This plugin's server, and a user-scope one under the same name.
 const ADO = /^mcp__(plugin_agentic-midas_)?azure-devops__/
@@ -43,6 +44,7 @@ const READS = new Set([
 type Input = { action?: unknown; savePath?: unknown; destinationPath?: unknown }
 
 const ASK = 'agentic-midas: changes in Azure DevOps need your OK'
+const ASK_SLACK = 'agentic-midas: posting to Slack needs your OK'
 
 // Productboard's write tools. It's a claude.ai connector, so its server name differs per account: match the tool names.
 export const PRODUCTBOARD_WRITE =
@@ -205,6 +207,15 @@ export const register: Register = on => {
 
     return decide(e.tool, e.input) === 'allow' ? { decision: 'allow' } : { decision: 'ask', reason: ASK }
   }).catch(() => ({ decision: 'ask', reason: ASK }))
+
+  // The same changes made from the shell (`az`, `curl`) are asked too, whatever the permission rules allow.
+  on('tool.check', { tool: 'Bash' }, async ($, e, next) => {
+    const verdict = await next(e)
+    const command = (e.input as { command?: unknown } | undefined)?.command
+    const write = verdict.decision !== 'deny' && isText(command) ? shellWrite(command) : undefined
+
+    return write ? { decision: 'ask', reason: write === 'ado' ? ASK : ASK_SLACK } : verdict
+  })
 
   // The skills never write to Productboard; if a tool call tries, the user decides.
   on('tool.check', { tool: PRODUCTBOARD_WRITE }, async ($, e, next) => {
