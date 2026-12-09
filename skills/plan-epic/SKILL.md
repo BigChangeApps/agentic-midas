@@ -1,6 +1,6 @@
 ---
 name: plan-epic
-description: Plan a Midas epic in Azure DevOps from a Productboard feature, a brief or an existing epic. Maps the code it touches, splits it into features with one User Story (or Enabler) each, whose In scope and Out of scope point at the sibling features, drafts the plan as one Claude Doc the user edits and comments on, and creates the Epic, Features and children only after an explicit yes. When the epic already has features, it checks them against the team's slicing rules and asks whether to review and reshape them, build on top, or just see the findings. Runs only when typed as /plan-epic.
+description: Plan a Midas epic in Azure DevOps from a Productboard feature, a brief or an existing epic. Maps the code it touches, splits it into features with one User Story (or Enabler) each, whose In scope and Out of scope point at the sibling features, drafts the plan as one Claude Doc the user edits and comments on, with a forecast from how long the team's items really take, and creates the Epic, Features and children only after an explicit yes. When the epic already has features, it checks them against the team's slicing rules and asks whether to review and reshape them, build on top, or just see the findings. Runs only when typed as /plan-epic.
 argument-hint: "<productboard link | epic id or link [productboard link] [what to add] | brief>"
 disable-model-invocation: true
 ---
@@ -140,7 +140,8 @@ Create the doc with the docs connector, the way its own instructions say: the ou
 Source: <Productboard link, epic link, or "Brief" with its first line>
 
 ## TL;DR
-<3 lines: what the epic delivers, how many features, what is MVP>
+<3 lines: what the epic delivers, how many features, what is MVP, and when MVP and the whole epic are 85% likely
+ to be built, at the share named in Forecast>
                                  ← in a review: the features before → after, and how many items are
                                    kept, rewritten, merged, moved, removed, created and locked
 
@@ -183,6 +184,11 @@ Source: <Productboard link, epic link, or "Brief" with its first line>
                                    Phase ("existing"); leave the other columns empty unless a new
                                    feature depends on it. Reshape: every row filled, reused ones as "#<id>"
 
+## Forecast                      ← from the team's real flow (see Forecast below the layout); doc only, never in ADO
+For <n> items planned (<m> MVP), grown as past epics grew (×<factors>), as of <date>, from the team's pace <since> to <until>
+| Share of the team | MVP 50% | MVP 85% | All 50% | All 85% | All 95% |
+<one line: the shares recent epics really got; one line: what the forecast leaves out>
+
 ## Features
 ### 1. <Feature title>           ← a reused item keeps its id in its heading: "(#<id>)"
 **Description**: <value line with emoji> <paragraph> <Prototype Link>
@@ -208,9 +214,26 @@ Source: <Productboard link, epic link, or "Brief" with its first line>
 
 **Just show me the findings** writes only the TL;DR, Review, Where it lives, Still needed and Related work sections. Don't call `draft_work_item`, since there is nothing to create. In chat, the number of findings and the top three, then: reply `reshape it` to plan the changes from this doc here, or run `/plan-epic <id>` again later. On `reshape it`, carry on as **Review and reshape** from step 4, rename the doc `Epic plan: <title>` and add the sections it left out.
 
+**Forecast**, from how long the team's items really took, never from story points. **Just show me the findings** has none. Count the items still to build, each once:
+
+- **New epic:** every User Story and Enabler in the plan.
+- **Build on top:** the new stories and Enablers, plus the existing children that are still to build: not Closed, Removed, or in Closing or Done.
+- **Review and reshape:** every planned story and Enabler, reused or new, plus the Locked children kept as they are, leaving out any already in Closing or Done. Rows that are Merge into or Remove are never counted.
+- Never the bugs feature's children: say how many open bugs it holds under the table instead.
+
+Count the MVP ones the same way. Run the `/forecast` skill's script twice, as `../forecast/SKILL.md` step 2 says, with `--items <MVP count>` and then `--items <all>`:
+
+```
+node ${CLAUDE_PLUGIN_ROOT}/skills/forecast/forecast.mjs --items <n> > <scratchpad>/forecast-<n>.json
+```
+
+Read its step 3 checks too. Fill the table from each run's `forecast.byShare`, one row per share (half the team, then the shares recent epics really got), with `p50` and `p85` for MVP and `p50`, `p85` and `p95` for all. Name in the first line the counts and the day it ran, so a forecast that no longer matches the plan shows. Under the table, the shares recent epics really got (`epicShares`, top 3 over more than 2 weeks), then one line on how growth was counted (`growth.epics`: which epics, their factors; or its `reason` when not applied), then one line on what the forecast leaves out: the dates are for built (Closing), not released, and the capacity checks from its step 3 (weeks it assumes the whole team, holidays not in ADO). In the TL;DR, use the typical recent epic's share, and name it. An existing epic that has been worked on for 3 weeks or more also has its own pace: add a line with `/forecast <epic id>` for that. If the script fails, leave the section out and say why in chat; it never blocks the plan.
+
+When step 7 changes how many items the plan has, run the forecast again and update the section.
+
 With more than about ten features, fill **Features** one feature per call, and the reshape map in parts.
 
-Otherwise, call `draft_work_item` with `type: "Epic"`, the epic's title, the doc's `url`, and `id` when the plan goes into an existing epic. The band always offers **Create** for an epic plan. In chat, two lines: how many features and children (in a review, the reshape counts from the TL;DR, and roughly how many ADO writes Create will make, each asked for by the permission prompt), and what is still needed.
+Except for **Just show me the findings**, call `draft_work_item` with `type: "Epic"`, the epic's title, the doc's `url`, and `id` when the plan goes into an existing epic. The band always offers **Create** for an epic plan. In chat, two lines: how many features and children (in a review, the reshape counts from the TL;DR, and roughly how many ADO writes Create will make, each asked for by the permission prompt), and what is still needed.
 
 **No docs tools?** Show the same layout in chat and end with `Create it, or tell me what to change.` Create only on a clear yes.
 
