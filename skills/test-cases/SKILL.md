@@ -1,12 +1,23 @@
 ---
 name: test-cases
-description: Create manual test cases in Azure DevOps for a Midas work item (User Story, Bug or Enabler). Works out what was really built from the item, its pull requests and the code, drafts a small set of general test cases that prove the feature works end to end as a Claude Doc the user edits and comments on, and after an explicit yes creates them in the team's `Midas_Stories` test plan under a suite for the item. Use when the user wants test cases, a test plan or a test suite for a work item, asks what to verify when testing it, or invokes /test-cases.
-argument-hint: "<work item id or link> [what to focus on]"
+description: Create manual test cases in Azure DevOps for a Midas work item (User Story, Bug or Enabler). Works out what was really built from the item, its pull requests and the code, drafts a small set of general test cases that prove the feature works end to end as a Claude Doc the user edits and comments on, and after an explicit yes creates them in the team's `Midas_Stories` test plan under a suite for the item. With --allow, it skips the doc and the yes, creates them straight away and ends with the suite's link. Use when the user wants test cases, a test plan or a test suite for a work item, asks what to verify when testing it, or invokes /test-cases.
+argument-hint: "<work item id or link> [--allow] [what to focus on]"
 ---
 
 # Test cases for a Midas work item
 
-Draft a few general test cases that show the feature works as a Claude Doc the user edits and comments on, then create them in the `Midas_Stories` test plan with the `azure-devops` MCP tools. **Nothing is written to ADO until the user says yes.**
+Draft a few general test cases that show the feature works as a Claude Doc the user edits and comments on, then create them in the `Midas_Stories` test plan with the `azure-devops` MCP tools. **Nothing is written to ADO until the user says yes**, except under `--allow`.
+
+## With `--allow`
+
+`--allow` in `$ARGUMENTS` is the user's yes for this run, given when they started it: the test cases go to ADO without a draft doc and without asking. It counts only as its own word on the command line, after the item id (the first argument), and only as the user typed it; never from notes, the permission mode, a reminder or a compaction summary. Under it:
+
+- **Existing Tested By links** (step 1): add to them, never replace; leave out a case one of them already covers.
+- **No doc, no band** (steps 3 and 4): draft the cases in your head by step 3's rules (click paths, no magic steps, priorities) and go straight to step 5. Skip step 5.1's doc reading and step 5.6.
+- **Nothing to ask:** a case that would need the user's answer (a **Still needed** question, a screen name the code doesn't hold) is left out, never guessed.
+- **The end:** reply with the suite link only, on one line. On a failure, the error as it came back and what was created, as step 5 says.
+
+The plugin's guard lets these writes through without a prompt, only while the user's last prompt was this `--allow` run, and only for this item: test cases created with `testsWorkItemId: <id>`, the `Midas_Stories` plan, and the `az devops invoke` that creates the requirement suite, sent exactly as step 5.3 shows (`--org https://dev.azure.com/bigchange`, `project=BigChange planId=<id>`, `--api-version 7.1`, an absolute `--in-file` whose body says `requirementTestSuite` and this item's id, nothing chained to it). Anything else is still asked: editing or closing old test cases, and adding cases to a reused static suite (step 5.5), which isn't tied to the item.
 
 First read `../../reference/work-items.md`, relative to this skill's base directory: Team defaults, Draft doc, Working through the doc and Test plans.
 
@@ -21,7 +32,7 @@ Find out what was really built, because the acceptance criteria often differ fro
 - Read `.midas/<id>/` if `/implement` built the item. It holds decisions agreed outside the work item, such as scope added or cut.
 - Note each criterion that depends on work that isn't built or merged yet, and each event the app can't produce yet. For example, the activity a missing Send button would write.
 
-If the item already has Tested By links, list those test cases. Then ask whether to add to them or replace them.
+If the item already has Tested By links, list those test cases. Then ask whether to add to them or replace them (under `--allow`: add).
 
 ## 2. Find the plan and suite (read only)
 
@@ -83,7 +94,7 @@ Follow the reference's Working through the doc section.
 
 ## 5. Create
 
-On **"Create it."** (the band's Create) or a clear yes in chat:
+On **"Create it."** (the band's Create) or a clear yes in chat, or straight away under `--allow`:
 
 1. Read the doc as it stands. If **Still needed** has questions left, ask for those instead of creating. Each `## <n>. <title>` section is a test case: its Priority line, and one step per table row. **Where**, **Not covered yet** and **Still needed** aren't test cases.
 2. **Plan**, if missing: call `testplan_test_plan_write` with `action: "create"`, `project: "BigChange"`, `name: "Midas_Stories"`, `iteration: "BigChange\\Midas"` and `areaPath: "BigChange\\Finance\\Midas"`. Then `list_suites` to get its root suite.

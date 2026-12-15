@@ -4,6 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { Draft } from '../types'
 import { registerDevelop, taskSection } from './develop'
 import { FEATURE_TOOL_SPEC, featureSection, registerFeature, resumeFeature } from './feature'
+import { allowRunOf, allowsShellWrite, allowsWrite, suiteFileOf } from './allow'
 import { shellWrite } from './shell'
 
 // This plugin's server, and a user-scope one under the same name.
@@ -78,6 +79,8 @@ export const CANCEL_UPDATE = "Cancel, don't update this work item."
 export const CANCEL_TESTS = "Cancel, don't create these test cases."
 
 const draft = atom({ plugin: 'agentic-midas', key: 'draft' } as const, null)
+// The test-cases or triage-bug --allow run the user's last prompt started, if any; any other prompt ends it.
+const allowRun = atom({ plugin: 'agentic-midas', key: 'allowRun' } as const, null)
 // The atom ends with the session's process; the store keeps a session's draft for its resume.
 // shortcut: a draft whose session is abandoned stays in the store, prune by age if the store grows.
 async function draftKey($: EngineInterface) {
@@ -185,6 +188,16 @@ async function itemTitle($: EngineInterface, id: number): Promise<string | undef
   return r?.exitCode === 0 ? r.stdout.trim() || undefined : undefined
 }
 
+// Under test-cases --allow: the az call that creates the item's requirement suite, read from the body it sends.
+async function allowsSuite($: EngineInterface, command: string): Promise<boolean> {
+  const run = await read($, allowRun)
+  const file = run ? suiteFileOf(command) : undefined
+  if (!run || !file) return false
+
+  const body = await $.fs.read(file).catch(() => '')
+  return typeof body === 'string' && allowsShellWrite(run, body)
+}
+
 function say($: EngineInterface, text: string) {
   void $.prompt.submit({ text, asUser: true })
 }
@@ -205,7 +218,9 @@ export const register: Register = on => {
     const verdict = await next(e)
     if (verdict.decision === 'deny') return verdict
 
-    return decide(e.tool, e.input) === 'allow' ? { decision: 'allow' } : { decision: 'ask', reason: ASK }
+    if (decide(e.tool, e.input) === 'allow') return { decision: 'allow' }
+    const run = await read($, allowRun)
+    return run && allowsWrite(run, e.tool, e.input) ? { decision: 'allow' } : { decision: 'ask', reason: ASK }
   }).catch(() => ({ decision: 'ask', reason: ASK }))
 
   // The same changes made from the shell (`az`, `curl`) are asked too, whatever the permission rules allow.
@@ -213,9 +228,10 @@ export const register: Register = on => {
     const verdict = await next(e)
     const command = (e.input as { command?: unknown } | undefined)?.command
     const write = verdict.decision !== 'deny' && isText(command) ? shellWrite(command) : undefined
+    if (write === 'ado' && (await allowsSuite($, command as string))) return { decision: 'allow' }
 
     return write ? { decision: 'ask', reason: write === 'ado' ? ASK : ASK_SLACK } : verdict
-  })
+  }).catch(() => ({ decision: 'ask', reason: ASK }))
 
   // The skills never write to Productboard; if a tool call tries, the user decides.
   on('tool.check', { tool: PRODUCTBOARD_WRITE }, async ($, e, next) => {
@@ -228,7 +244,11 @@ export const register: Register = on => {
 
   // Name the session after the item a command works on, not the command.
   on('classic.UserPromptSubmit', async ($, e, next) => {
+    // Off first, so a failure leaves it off; then on only for a test-cases or triage-bug --allow prompt.
+    await update($, allowRun, () => null)
     const result = await next(e)
+    const run = result.block ? null : allowRunOf(e.prompt)
+    if (run) await update($, allowRun, () => run)
     const cmd = parseCommand(e.prompt)
     if (!cmd || result.block) return result
 

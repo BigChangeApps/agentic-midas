@@ -71,6 +71,8 @@ declare module 'claude-code' {
       touched: Record<string, string[]>
       // The orchestrator-state.yml of the /develop (or other .midas/tasks) workflow running in this session.
       task: string | null
+      // While the user's last prompt was `/agentic-midas:test-cases <id> --allow` or `/agentic-midas:triage-bug <id> --allow`.
+      allowRun: { skill: 'test-cases' | 'triage-bug'; id: number } | null
     }
   }
 }
