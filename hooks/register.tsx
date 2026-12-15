@@ -4,6 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { Draft } from '../types'
 import { registerDevelop, taskSection } from './develop'
 import { FEATURE_TOOL_SPEC, featureSection, registerFeature, resumeFeature } from './feature'
+import { MAY_POST_TIMEOUT_MS, allowsReviewPost, isReviewAllow, mayPostArgv, postTarget } from './review'
 import { shellWrite } from './shell'
 
 // This plugin's server, and a user-scope one under the same name.
@@ -78,6 +79,8 @@ export const CANCEL_UPDATE = "Cancel, don't update this work item."
 export const CANCEL_TESTS = "Cancel, don't create these test cases."
 
 const draft = atom({ plugin: 'agentic-midas', key: 'draft' } as const, null)
+// On (the pull requests cleared so far) while the last prompt was `/agentic-midas:review-watch --allow`; any other prompt turns it off.
+const reviewAllow = atom({ plugin: 'agentic-midas', key: 'reviewAllow' } as const, null)
 // The atom ends with the session's process; the store keeps a session's draft for its resume.
 // shortcut: a draft whose session is abandoned stays in the store, prune by age if the store grows.
 async function draftKey($: EngineInterface) {
@@ -185,6 +188,20 @@ async function itemTitle($: EngineInterface, id: number): Promise<string | undef
   return r?.exitCode === 0 ? r.stdout.trim() || undefined : undefined
 }
 
+// Under review-watch --allow: undefined when a review may go on this pull request without a prompt,
+// '' when --allow is off, or why queue.mjs may-post refused it. A cleared pull request is remembered until the next prompt.
+async function reviewBlock($: EngineInterface, id: number): Promise<string | undefined> {
+  const cleared = await read($, reviewAllow)
+  if (!cleared) return ''
+  if (cleared.includes(id)) return undefined
+
+  const r = await $.process.run(mayPostArgv($.plugin.root, id), { timeoutMs: MAY_POST_TIMEOUT_MS }).catch(() => null)
+  if (r?.exitCode !== 0) return r?.stderr.trim() || `couldn't check !${id}`
+
+  await update($, reviewAllow, ids => (ids ? [...ids, id] : ids))
+  return undefined
+}
+
 function say($: EngineInterface, text: string) {
   void $.prompt.submit({ text, asUser: true })
 }
@@ -205,7 +222,13 @@ export const register: Register = on => {
     const verdict = await next(e)
     if (verdict.decision === 'deny') return verdict
 
-    return decide(e.tool, e.input) === 'allow' ? { decision: 'allow' } : { decision: 'ask', reason: ASK }
+    if (decide(e.tool, e.input) === 'allow') return { decision: 'allow' }
+    if (allowsReviewPost(e.tool, e.input)) {
+      const blocked = await reviewBlock($, postTarget(e.input)!)
+      if (blocked === undefined) return { decision: 'allow' }
+      if (blocked) return { decision: 'ask', reason: `${ASK} (${blocked})` }
+    }
+    return { decision: 'ask', reason: ASK }
   }).catch(() => ({ decision: 'ask', reason: ASK }))
 
   // The same changes made from the shell (`az`, `curl`) are asked too, whatever the permission rules allow.
@@ -226,9 +249,12 @@ export const register: Register = on => {
   // The draft tool only sets what the band shows.
   on('tool.check', { tool: DRAFT_TOOL }, () => ({ decision: 'allow' }))
 
-  // Name the session after the item a command works on, not the command.
+  // Name the session after the item a command works on, not the command,
+  // and let only a `review-watch --allow` prompt publish reviews without a yes (off first, so a failure leaves it off).
   on('classic.UserPromptSubmit', async ($, e, next) => {
+    await update($, reviewAllow, () => null)
     const result = await next(e)
+    if (!result.block && isReviewAllow(e.prompt)) await update($, reviewAllow, () => [])
     const cmd = parseCommand(e.prompt)
     if (!cmd || result.block) return result
 
