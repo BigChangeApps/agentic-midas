@@ -35,7 +35,7 @@ Read `.midas/docs/INDEX.md` and open what fits the changed paths: the standards,
 
 ## Post
 
-The plugin's permission guard asks before each of these. Post only what the user approved.
+The plugin's permission guard asks before each of these. Post only what the user approved. The one exception is `/review-watch --allow`, whose review comments and `WaitingForAuthor` vote the guard lets through on a pull request `queue.mjs may-post` clears (see `skills/review-code/SKILL.md`, **With `--allow`**).
 
 - **New thread on a line:** `repo_pull_request_thread_write`, `action: "create"`, `filePath: "/<repo-relative path>"`, `rightFileStartLine` and `rightFileEndLine` (lines of the file on the source branch), `rightFileStartOffset: 1`, `rightFileEndOffset: 1`, `content`. Without `filePath` it is a general thread.
 - **Reply:** `action: "reply"`, `threadId`, `content`.

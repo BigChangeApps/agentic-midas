@@ -71,6 +71,9 @@ declare module 'claude-code' {
       touched: Record<string, string[]>
       // The orchestrator-state.yml of the /develop (or other .midas/tasks) workflow running in this session.
       task: string | null
+      // While the user's last prompt was `/agentic-midas:review-watch --allow`: the pull requests
+      // queue.mjs may-post cleared for its reviews so far. null otherwise.
+      reviewAllow: number[] | null
     }
   }
 }
