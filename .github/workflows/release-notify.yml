@@ -1,0 +1,58 @@
+# Posts what's new, and how to install or update the plugin, to the team's Slack channel
+# when a push to main changes the plugin's version.
+# Needs: secret SLACK_TOKEN (the same bot token /request-review uses, scope chat:write; the bot
+# must be in the channel). Optional: variable SLACK_RELEASE_CHANNEL (a channel id), default below.
+name: Release notify
+
+on:
+  push:
+    branches: [main]
+    paths: ['.claude-plugin/plugin.json']
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Post even when the version did not change (covers the last merge on main)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-notify
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SLACK_TOKEN: ${{ secrets.SLACK_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Build the release notes
+        id: notes
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+          SLACK_CHANNEL: ${{ vars.SLACK_RELEASE_CHANNEL || 'C08J9HY2TA6' }}
+          FORCE: ${{ inputs.force && 'true' || 'false' }}
+        run: node .github/scripts/release-notes.mjs "$RUNNER_TEMP/slack.json"
+
+      - name: Warn when the Slack token is missing
+        if: steps.notes.outputs.notify == 'true' && env.SLACK_TOKEN == ''
+        run: echo "::warning::SLACK_TOKEN is not set; no release message posted for ${{ steps.notes.outputs.version }}."
+
+      - name: Post to Slack
+        if: steps.notes.outputs.notify == 'true' && env.SLACK_TOKEN != ''
+        uses: slackapi/slack-github-action@0bc3581177d9a0f8d555e07689384b376528e8fa # v4.1.0
+        with:
+          method: chat.postMessage
+          token: ${{ env.SLACK_TOKEN }}
+          payload-file-path: ${{ runner.temp }}/slack.json
+          errors: true
