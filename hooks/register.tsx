@@ -4,6 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { Draft } from '../types'
 import { registerDevelop, taskSection } from './develop'
 import { FEATURE_TOOL_SPEC, featureSection, registerFeature, resumeFeature } from './feature'
+import { allowRunOf, allowsShellWrite, allowsWrite, suiteFileOf } from './allow'
 import { MAY_POST_TIMEOUT_MS, allowsReviewPost, isReviewAllow, mayPostArgv, postTarget } from './review'
 import { shellWrite } from './shell'
 
@@ -79,6 +80,8 @@ export const CANCEL_UPDATE = "Cancel, don't update this work item."
 export const CANCEL_TESTS = "Cancel, don't create these test cases."
 
 const draft = atom({ plugin: 'agentic-midas', key: 'draft' } as const, null)
+// The test-cases or triage-bug --allow run the user's last prompt started, if any; any other prompt ends it.
+const allowRun = atom({ plugin: 'agentic-midas', key: 'allowRun' } as const, null)
 // On (the pull requests cleared so far) while the last prompt was `/agentic-midas:review-watch --allow`; any other prompt turns it off.
 const reviewAllow = atom({ plugin: 'agentic-midas', key: 'reviewAllow' } as const, null)
 // The atom ends with the session's process; the store keeps a session's draft for its resume.
@@ -188,6 +191,16 @@ async function itemTitle($: EngineInterface, id: number): Promise<string | undef
   return r?.exitCode === 0 ? r.stdout.trim() || undefined : undefined
 }
 
+// Under test-cases --allow: the az call that creates the item's requirement suite, read from the body it sends.
+async function allowsSuite($: EngineInterface, command: string): Promise<boolean> {
+  const run = await read($, allowRun)
+  const file = run ? suiteFileOf(command) : undefined
+  if (!run || !file) return false
+
+  const body = await $.fs.read(file).catch(() => '')
+  return typeof body === 'string' && allowsShellWrite(run, body)
+}
+
 // Under review-watch --allow: undefined when a review may go on this pull request without a prompt,
 // '' when --allow is off, or why queue.mjs may-post refused it. A cleared pull request is remembered until the next prompt.
 async function reviewBlock($: EngineInterface, id: number): Promise<string | undefined> {
@@ -228,7 +241,8 @@ export const register: Register = on => {
       if (blocked === undefined) return { decision: 'allow' }
       if (blocked) return { decision: 'ask', reason: `${ASK} (${blocked})` }
     }
-    return { decision: 'ask', reason: ASK }
+    const run = await read($, allowRun)
+    return run && allowsWrite(run, e.tool, e.input) ? { decision: 'allow' } : { decision: 'ask', reason: ASK }
   }).catch(() => ({ decision: 'ask', reason: ASK }))
 
   // The same changes made from the shell (`az`, `curl`) are asked too, whatever the permission rules allow.
@@ -236,9 +250,10 @@ export const register: Register = on => {
     const verdict = await next(e)
     const command = (e.input as { command?: unknown } | undefined)?.command
     const write = verdict.decision !== 'deny' && isText(command) ? shellWrite(command) : undefined
+    if (write === 'ado' && (await allowsSuite($, command as string))) return { decision: 'allow' }
 
     return write ? { decision: 'ask', reason: write === 'ado' ? ASK : ASK_SLACK } : verdict
-  })
+  }).catch(() => ({ decision: 'ask', reason: ASK }))
 
   // The skills never write to Productboard; if a tool call tries, the user decides.
   on('tool.check', { tool: PRODUCTBOARD_WRITE }, async ($, e, next) => {
@@ -252,8 +267,12 @@ export const register: Register = on => {
   // Name the session after the item a command works on, not the command,
   // and let only a `review-watch --allow` prompt publish reviews without a yes (off first, so a failure leaves it off).
   on('classic.UserPromptSubmit', async ($, e, next) => {
+    // Off first, so a failure leaves them off; then on only for a matching --allow prompt.
+    await update($, allowRun, () => null)
     await update($, reviewAllow, () => null)
     const result = await next(e)
+    const run = result.block ? null : allowRunOf(e.prompt)
+    if (run) await update($, allowRun, () => run)
     if (!result.block && isReviewAllow(e.prompt)) await update($, reviewAllow, () => [])
     const cmd = parseCommand(e.prompt)
     if (!cmd || result.block) return result
