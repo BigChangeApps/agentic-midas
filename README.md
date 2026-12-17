@@ -135,9 +135,10 @@ claude mcp remove azure-devops -s user
 
 ```bash
 claude plugin marketplace update agentic-midas
+claude plugin update agentic-midas@agentic-midas
 ```
 
-Then update the plugin from `/plugin`, or reinstall it.
+Then restart Claude Code. Each new version is announced in the team's Slack channel with what changed and these lines.
 
 ## Moving to the home repo (0.17.0)
 
@@ -285,11 +286,12 @@ Templates, field names, area path, iteration and doc layout live **only** in `re
 ### Release
 
 - Bump `version` in `.claude-plugin/plugin.json` in the same pull request: patch for fixes, minor for a new skill or feature. Installed copies only see an update when the version changes.
+- When a push to `main` changes the version, the `Release notify` workflow (`.github/workflows/release-notify.yml`) posts the new version, the merged pull requests (from their titles, grouped by `feat:` and `fix:`) and the update lines to the team's Slack channel as the bot. It needs the repo secret `SLACK_TOKEN` (the bot token `/request-review` uses, with `chat:write`; the bot must be in the channel); the repo variable `SLACK_RELEASE_CHANNEL` overrides the channel id. Run it by hand from the Actions tab to post the last merge again.
 - Update this README when a command or its behaviour changes.
 
 ### Pull request checklist
 
-- [ ] `claude plugin validate .`, `claude plugin test .`, `tsc` and `node --test skills/standup-rota/rota.test.mjs skills/feature-progress/feature-progress.test.mjs skills/forecast/forecast.test.mjs skills/review-watch/queue.test.mjs` pass
+- [ ] `claude plugin validate .`, `claude plugin test .`, `tsc` and `node --test skills/standup-rota/rota.test.mjs skills/feature-progress/feature-progress.test.mjs skills/forecast/forecast.test.mjs skills/review-watch/queue.test.mjs .github/scripts/release-notes.test.mjs` pass
 - [ ] Tried in a `--plugin-dir` session; no ADO write without a yes
 - [ ] `version` bumped
 - [ ] README updated if commands or behaviour changed
