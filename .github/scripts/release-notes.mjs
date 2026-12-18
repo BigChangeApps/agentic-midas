@@ -104,6 +104,13 @@ function howToBlocks(name, repo) {
   return [section(update), section(install)]
 }
 
+// Shown as the sender instead of the Slack app's own name (needs chat:write.customize).
+export const SENDER = 'Agentic Midas'
+
+// The title, spelled in the workspace's yellow letter emoji (:alphabet-yellow-a: ...).
+export const emojiWord = word => [...word.toLowerCase()].map(c => `:alphabet-yellow-${c}:`).join('')
+const TITLE = `${emojiWord('agentic')}   ${emojiWord('midas')}`
+
 export function buildPayload({ name, channel, version, previousVersion, repo, base, head, changes }) {
   const compareUrl = `https://github.com/${repo}/compare/${base}...${head}`
   const groups = groupChanges(changes)
@@ -118,11 +125,13 @@ export function buildPayload({ name, channel, version, previousVersion, repo, ba
 
   return {
     channel,
+    username: SENDER,
     text: `${name} ${version} is out`,
     unfurl_links: false,
     unfurl_media: false,
     blocks: [
-      { type: 'header', text: { type: 'plain_text', text: `${name} ${version} is out :rocket:` } },
+      section(TITLE),
+      section(`*${name} ${version} is out* :rocket:`),
       { type: 'context', elements: [{ type: 'mrkdwn', text: `${bump} · <${compareUrl}|all changes>` }] },
       ...(changeSections.length ? changeSections : [section(`See the compare view for <${compareUrl}|what changed>.`)]),
       { type: 'divider' },

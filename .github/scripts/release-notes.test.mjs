@@ -1,7 +1,7 @@
 // node --test .github/scripts/release-notes.test.mjs
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildPayload, escapeMrkdwn, groupChanges, parseLog, resolveBase, versionOf } from './release-notes.mjs'
+import { buildPayload, emojiWord, escapeMrkdwn, groupChanges, parseLog, resolveBase, versionOf } from './release-notes.mjs'
 
 const REC = '\x1e'
 const SEP = '\x1f'
@@ -68,6 +68,7 @@ const BASE = {
 test('the payload names the version, links each pull request and says how to update', () => {
   const payload = buildPayload({ ...BASE, changes: [{ sha: '1', pr: 44, title: 'feat: /release <notes>' }] })
   assert.equal(payload.channel, 'C123')
+  assert.equal(payload.username, 'Agentic Midas')
   assert.equal(payload.unfurl_links, false)
   assert.match(payload.text, /agentic-midas 0\.25\.0/)
   const all = JSON.stringify(payload.blocks)
@@ -78,6 +79,13 @@ test('the payload names the version, links each pull request and says how to upd
   assert.match(all, /claude plugin update agentic-midas@agentic-midas/)
   assert.match(all, /claude plugin marketplace add BigChangeApps\/agentic-midas/)
   assert.match(all, /compare\/aaa\.\.\.bbb/)
+})
+
+test('the title spells Agentic Midas in the yellow letter emoji, then the version', () => {
+  assert.equal(emojiWord('Ab'), ':alphabet-yellow-a::alphabet-yellow-b:')
+  const [title, headline] = buildPayload({ ...BASE, changes: [] }).blocks
+  assert.equal(title.text.text, `${emojiWord('agentic')}   ${emojiWord('midas')}`)
+  assert.match(headline.text.text, /\*agentic-midas 0\.25\.0 is out\* :rocket:/)
 })
 
 test('a commit without a pull request links the commit', () => {

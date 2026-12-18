@@ -1,6 +1,7 @@
 # Posts what's new, and how to install or update the plugin, to the team's Slack channel
 # when a push to main changes the plugin's version.
-# Needs: secret SLACK_TOKEN (the same bot token /request-review uses, scope chat:write; the bot
+# Needs: secret SLACK_TOKEN (the same bot token /request-review uses, scopes chat:write and
+# chat:write.customize, which posts it as "Agentic Midas"; the bot
 # must be in the channel). Optional: variable SLACK_RELEASE_CHANNEL (a channel id), default below.
 name: Release notify
 
